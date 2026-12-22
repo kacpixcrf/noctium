@@ -1,0 +1,209 @@
+{
+  "sidebar": {
+    "home": "Launchpad",
+    "library": "Library",
+    "logs": "Logs",
+    "settings": "Settings"
+  },
+  "home": {
+    "welcome": "Welcome to {appName}!",
+    "last_played": "Last played {time}",
+    "played_just_now": "Played just now",
+    "never_played": "Not played yet",
+    "loading_profiles": "Loading profiles...",
+    "select_error": "Could not select the profile"
+  },
+  "library": {
+    "new_profile": "New profile",
+    "version_search": "Search profiles",
+    "launch_error": "Failed to launch",
+    "no_account": "Add an account before starting the game",
+    "minecraft": "Minecraft",
+    "latest_release": "Latest release",
+    "latest_snapshot": "Latest snapshot",
+    "launch": "Launch",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "repair": "Repair",
+    "repair_done": "Profile repaired",
+    "repair_done_subtitle": "Game files have been verified",
+    "repair_error": "Could not repair profile",
+    "open_folder": "Open folder",
+    "delete": "Delete",
+    "no_results_title": "No profiles match “{query}”",
+    "no_results_hint": "Try a different name or version number",
+    "clear_search": "Clear search",
+    "profiles_load_error": "Could not load profiles",
+    "open_folder_error": "Could not open the profile folder"
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Retry"
+  },
+  "settings": {
+    "tab_general": "General",
+    "tab_about": "About",
+    "language_label": "Language",
+    "language_search": "Search languages",
+    "languages_empty": "No matching languages",
+    "loading": "Loading settings...",
+    "language_name": "English (United States)",
+    "save_error": "Could not save settings",
+    "load_error": "Could not load settings"
+  },
+  "about": {
+    "system": "System",
+    "version": "Version",
+    "released": "Released {date}",
+    "built": "Built {date}",
+    "components": "Components",
+    "slint": "Slint",
+    "onyxium": "Onyxium",
+    "source_code": "Source code",
+    "open_source_error": "Could not open the browser",
+    "unknown": "Unknown",
+    "legal": "Legal",
+    "copyright": "© {year} {author}",
+    "license": "License: {license}",
+    "disclaimer": "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+    "load_error": "Could not load app information"
+  },
+  "validation": {
+    "name_required": "Profile name cannot be empty",
+    "version_required": "Select a Minecraft version",
+    "resolution_incomplete": "Enter both width and height, or leave both empty for Auto",
+    "resolution_min": "Minimum resolution is {width} × {height}",
+    "resolution_max": "Maximum resolution is {width} × {height}"
+  },
+  "edit_profile": {
+    "title": "Edit profile",
+    "name_label": "Name",
+    "resolution_label": "Resolution",
+    "resolution_auto": "Auto",
+    "resolution_preset": "{width} × {height}",
+    "resolution_separator": "×",
+    "more_options": "More options",
+    "less_options": "Less options",
+    "jvm_arguments_label": "JVM arguments",
+    "jvm_arguments_placeholder": "Default arguments for this version",
+    "memory_label": "Memory",
+    "memory_auto": "Auto",
+    "memory_value": "{value} MB",
+    "memory_recommended": "Recommended: {value} MB",
+    "saved": "Profile saved",
+    "saved_subtitle": "{name} has been updated",
+    "error": "Could not save profile"
+  },
+  "duplicate_profile": {
+    "done": "Profile duplicated",
+    "done_subtitle": "{name} was created",
+    "error": "Could not duplicate profile"
+  },
+  "delete_profile": {
+    "message": "Delete this profile? Its worlds, mods and settings will be removed too.",
+    "confirm": "Delete",
+    "deleted": "Profile deleted",
+    "deleted_subtitle": "{name} has been removed",
+    "error": "Could not delete profile"
+  },
+  "create_profile": {
+    "name_label": "Profile name",
+    "name_placeholder": "My profile",
+    "loader_label": "Loader",
+    "version_label": "Minecraft version",
+    "version_search": "Search versions",
+    "include_snapshots": "Show snapshots",
+    "versions_loading": "Loading versions...",
+    "versions_empty": "No matching versions",
+    "versions_error": "Could not load versions",
+    "create": "Create",
+    "created": "Profile created",
+    "created_subtitle": "{name} is ready to launch",
+    "error": "Could not create profile"
+  },
+  "profile_form": {
+    "loader_version_label": "Loader version",
+    "loader_version_latest": "Latest",
+    "loader_version_search": "Search loader versions",
+    "loader_versions_loading": "Loading loader versions...",
+    "loader_versions_empty": "No matching loader versions",
+    "loader_versions_error": "Could not load loader versions"
+  },
+  "logs": {
+    "title": "Logs",
+    "empty_title": "No logs yet",
+    "empty_hint": "Launch a profile to view its output here"
+  },
+  "accounts": {
+    "add_account": "Add account",
+    "add_username": "Add username",
+    "added": "Successfully signed in",
+    "added_subtitle": "You are now logged in as {name}",
+    "already_exists": "Account already exists",
+    "already_exists_subtitle": "An account with that username is already in your list",
+    "login_error_title": "Login Error",
+    "signed_out": "Signed out",
+    "signed_out_subtitle": "You have signed out of {name}",
+    "switched": "Account switched",
+    "switched_subtitle": "Now playing as {name}",
+    "offline_login": "Login",
+    "offline_nickname": "Username",
+    "offline_login_title": "Login",
+    "offline_sign_in": "Sign in",
+    "offline_sign_in_subtitle": "to continue to Minecraft.",
+    "offline_invalid_username": "Enter a valid username",
+    "load_error": "Could not load accounts",
+    "click_to_login": "Click to login",
+    "sign_out": "Log out",
+    "sign_out_confirm_message": "Sign out of this account?",
+    "account_ready": "Ready to play",
+    "account_sign_in_subtitle": "Sign in to play Minecraft",
+    "logged_in_as": "Logged in as",
+    "sign_in": "Sign in",
+    "callback_success_title": "Signed in",
+    "callback_success_subtitle": "You can close this tab and return to {appName}.",
+    "callback_error_title": "Sign-in failed",
+    "callback_error_subtitle": "You can close this tab and try again in {appName}.",
+    "callback_download": "Download"
+  },
+  "downloads": {
+    "done": "Done",
+    "done_subtitle": "Launch complete"
+  },
+  "updater": {
+    "downloading": "Downloading update...",
+    "downloading_size": "Downloading update {current} / {total} {unit}",
+    "installing": "Installing..."
+  },
+  "launch": {
+    "stage": {
+      "preparing": "Preparing...",
+      "repairing": "Repairing...",
+      "authenticating": "Authenticating...",
+      "java_extract": "Extracting...",
+      "loader_install": "Installing loader...",
+      "starting": "Finalizing..."
+    },
+    "downloading": "Downloading...",
+    "downloading_percent": "Downloading {value}%",
+    "downloading_size": "Downloading {current} / {total} {unit}"
+  },
+  "errors": {
+    "network": "No internet connection, check your network and try again",
+    "not_found": "The requested item could not be found",
+    "invalid_input": "Some of the entered data is invalid",
+    "auth_failed": "Could not sign in to your Microsoft account, please sign in again",
+    "game_not_owned": "This Microsoft account does not own Minecraft",
+    "profile_required": "This account owns Minecraft but has no profile yet, choose a username on minecraft.net first",
+    "xbox_account_required": "This Microsoft account has no Xbox profile yet, sign in once on xbox.com to create one",
+    "account_restricted": "Xbox Live blocks sign-in for this account, check its age or family settings",
+    "login_cancelled": "Sign in was cancelled",
+    "cancelled": "Operation was cancelled",
+    "storage": "Could not read or write launcher files",
+    "install_failed": "Could not install the game files, try again",
+    "launch_failed": "The game could not be started",
+    "unsupported": "This option is not supported",
+    "unknown": "Something went wrong, please try again"
+  }
+}

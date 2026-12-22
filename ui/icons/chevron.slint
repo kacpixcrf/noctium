@@ -1,0 +1,25 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component IconChevron inherits Rectangle {
+    in property <length> size: Dimensions.icon-size-md;
+    in property <color> tint: Colors.text-primary;
+
+    width: root.size;
+    height: root.size;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: root.size * Dimensions.icon-chevron-stroke-ratio;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M53.33 90.67L128 165.33L202.67 90.67";
+    }
+}

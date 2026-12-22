@@ -1,0 +1,458 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { IconChevron } from "../icons/chevron.slint";
+import { IconDesktop } from "../icons/desktop.slint";
+import { AppInput } from "../controls/input.slint";
+import { FieldError } from "../controls/field_error.slint";
+import { FloatingMenu, MenuOption } from "../controls/floating_menu.slint";
+import { MemorySlider } from "../controls/memory_slider.slint";
+import { PopupBackdrop } from "../controls/popup_backdrop.slint";
+import { SearchSelect, SearchSelectDropdown, SelectOption, SelectStatus } from "../controls/search_select.slint";
+import { EditorScreen } from "../layout/editor_screen.slint";
+
+export component ProfileEditor inherits Rectangle {
+    in property <bool> open: false;
+    in property <image> header-icon;
+    in property <string> name;
+    in property <bool> name-locked: false;
+    in property <bool> supports-loader-version: false;
+    in property <string> loader-version;
+    in property <SelectStatus> loader-version-status: SelectStatus.ready;
+    in property <[SelectOption]> loader-version-options;
+    in property <string> loader-version-label;
+    in property <string> width-text;
+    in property <string> height-text;
+    in property <[MenuOption]> preset-options;
+    in property <int> memory-min;
+    in property <int> memory-max;
+    in property <int> memory-recommended;
+    in property <int> memory-step;
+    in property <int> memory-mb;
+    in property <bool> memory-auto: true;
+    in property <string> memory-readout;
+    in property <string> memory-min-label;
+    in property <string> memory-recommended-label;
+    in property <string> memory-max-label;
+    in property <string> jvm-arguments;
+    in property <bool> more-options-open: false;
+    in property <string> name-error;
+    in property <string> resolution-error;
+    in property <bool> saving: false;
+
+    callback close();
+    callback name-changed(string);
+    callback loader-version-changed(string);
+    callback filter-loader-versions(string);
+    callback retry-loader-versions();
+    callback width-changed(string);
+    callback height-changed(string);
+    callback preset-selected(string);
+    callback memory-changed(int);
+    callback memory-reset-auto();
+    callback jvm-changed(string);
+    callback toggle-more-options();
+    callback submit();
+
+    private property <bool> presets-open: false;
+    private property <float> brightness-step: Colors.hover-brightness - 1.0;
+    private property <bool> any-popup-open: root.presets-open || loader-version-select.open;
+    private property <length> preset-anchor-x: preset-trigger.absolute-position.x - root.absolute-position.x;
+    private property <length> preset-anchor-y: preset-trigger.absolute-position.y - root.absolute-position.y;
+    private property <length> preset-space-below:
+        root.height - (root.preset-anchor-y + preset-trigger.height) - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <length> preset-space-above:
+        root.preset-anchor-y - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <bool> preset-opens-upward:
+        root.preset-space-below < preset-menu.height && root.preset-space-above > root.preset-space-below;
+
+    changed open => {
+        if self.open {
+            if !root.name-locked {
+                name-input.focus-input();
+            }
+        } else {
+            root.presets-open = false;
+            loader-version-select.dismiss();
+        }
+    }
+
+    changed supports-loader-version => {
+        if !self.supports-loader-version {
+            loader-version-select.dismiss();
+        }
+    }
+
+    EditorScreen {
+        width: parent.width;
+        height: parent.height;
+        title: Strings.edit-profile-title;
+        cancel-label: Strings.common-cancel;
+        submit-label: Strings.common-save;
+        submit-enabled: !root.saving;
+        has-open-popup: root.any-popup-open;
+        dismiss-popups => {
+            root.presets-open = false;
+            loader-version-select.dismiss();
+        }
+        close => {
+            root.close();
+        }
+        submit => {
+            root.submit();
+        }
+
+        HorizontalLayout {
+            alignment: center;
+
+            Image {
+                width: Dimensions.icon-size-2xl;
+                height: Dimensions.icon-size-2xl;
+                source: root.header-icon;
+                image-fit: contain;
+            }
+        }
+
+        VerticalLayout {
+            spacing: Dimensions.length-none;
+
+            VerticalLayout {
+                spacing: Dimensions.spacing-xs;
+
+                Text {
+                    text: Strings.edit-profile-name-label;
+                    font-size: Typography.size-xs;
+                    font-weight: Typography.weight-semibold;
+                    color: Colors.text-secondary;
+                }
+
+                name-input := AppInput {
+                    text: root.name;
+                    enabled: !root.name-locked;
+                    invalid: root.name-error != "";
+                    edited(value) => {
+                        root.name-changed(value);
+                    }
+                    accepted(_) => {
+                        root.submit();
+                    }
+                }
+
+                FieldError {
+                    text: root.name-error;
+                }
+            }
+
+            Rectangle {
+                height: root.supports-loader-version ? loader-version-section.preferred-height : Dimensions.length-none;
+                visible: root.supports-loader-version;
+                clip: true;
+
+                loader-version-section := VerticalLayout {
+                    width: parent.width;
+                    padding-top: Dimensions.spacing-lg;
+                    spacing: Dimensions.spacing-xs;
+
+                    Text {
+                        text: Strings.profile-form-loader-version-label;
+                        font-size: Typography.size-xs;
+                        font-weight: Typography.weight-semibold;
+                        color: Colors.text-secondary;
+                    }
+
+                    loader-version-select := SearchSelect {
+                        options: root.loader-version-options;
+                        selected: root.loader-version;
+                        selected-label: root.loader-version-label;
+                        status: root.loader-version-status;
+                        search-placeholder: Strings.profile-form-loader-version-search;
+                        loading-text: Strings.profile-form-loader-versions-loading;
+                        error-text: Strings.profile-form-loader-versions-error;
+                        retry-label: Strings.common-retry;
+                        select(value) => {
+                            root.loader-version-changed(value);
+                        }
+                        query-changed(query) => {
+                            root.filter-loader-versions(query);
+                        }
+                        retry => {
+                            root.retry-loader-versions();
+                        }
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-xs;
+
+            Text {
+                text: Strings.edit-profile-resolution-label;
+                font-size: Typography.size-xs;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-secondary;
+            }
+
+            Rectangle {
+                height: Dimensions.control-height-lg;
+
+                HorizontalLayout {
+                    spacing: Dimensions.spacing-xs;
+
+                    preset-trigger := Rectangle {
+                        width: preset-content.preferred-width;
+                        height: Dimensions.control-height-lg;
+                        border-radius: Dimensions.border-radius-none;
+                        background: root.presets-open || preset-touch.has-hover ? Colors.bg-elevated : transparent;
+
+                        animate background {
+                            duration: Dimensions.duration-fast;
+                            easing: ease-out;
+                        }
+
+                        preset-content := HorizontalLayout {
+                            padding-left: Dimensions.spacing-xs;
+                            padding-right: Dimensions.spacing-xs;
+                            spacing: Dimensions.spacing-xs;
+                            alignment: center;
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                IconDesktop {
+                                    size: Dimensions.icon-size-lg;
+                                    tint: root.presets-open || preset-touch.has-hover ? Colors.text-primary : Colors.text-secondary;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                IconChevron {
+                                    size: Dimensions.icon-size-sm;
+                                    tint: root.presets-open || preset-touch.has-hover ? Colors.text-primary : Colors.text-secondary;
+                                    transform-rotation: root.presets-open ? Dimensions.rotation-flipped : Dimensions.rotation-none;
+
+                                    animate transform-rotation {
+                                        duration: Dimensions.duration-fast;
+                                        easing: ease-out;
+                                    }
+                                }
+                            }
+                        }
+
+                        preset-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                loader-version-select.dismiss();
+                                root.presets-open = !root.presets-open;
+                            }
+                        }
+                    }
+
+                    AppInput {
+                        horizontal-stretch: 1;
+                        text: root.width-text;
+                        placeholder: Strings.edit-profile-resolution-auto;
+                        invalid: root.resolution-error != "";
+                        horizontal-alignment: center;
+                        edited(value) => {
+                            root.width-changed(value);
+                        }
+                        accepted(_) => {
+                            root.submit();
+                        }
+                    }
+
+                    Text {
+                        text: Strings.edit-profile-resolution-separator;
+                        font-size: Typography.size-sm;
+                        color: Colors.text-muted;
+                        vertical-alignment: center;
+                    }
+
+                    AppInput {
+                        horizontal-stretch: 1;
+                        text: root.height-text;
+                        placeholder: Strings.edit-profile-resolution-auto;
+                        invalid: root.resolution-error != "";
+                        horizontal-alignment: center;
+                        edited(value) => {
+                            root.height-changed(value);
+                        }
+                        accepted(_) => {
+                            root.submit();
+                        }
+                    }
+                }
+            }
+
+            FieldError {
+                text: root.resolution-error;
+            }
+        }
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-xs;
+
+            Text {
+                text: Strings.edit-profile-memory-label;
+                font-size: Typography.size-xs;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-secondary;
+            }
+
+            MemorySlider {
+                minimum: root.memory-min;
+                maximum: root.memory-max;
+                recommended: root.memory-recommended;
+                step: root.memory-step;
+                value: root.memory-mb;
+                is-auto: root.memory-auto;
+                readout-text: root.memory-readout;
+                auto-label: Strings.edit-profile-memory-auto;
+                min-label: root.memory-min-label;
+                recommended-label: root.memory-recommended-label;
+                max-label: root.memory-max-label;
+                changed(value) => {
+                    root.memory-changed(value);
+                }
+                reset-auto => {
+                    root.memory-reset-auto();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            alignment: end;
+
+            Rectangle {
+                width: options-row.preferred-width;
+                height: Dimensions.control-height-sm;
+
+                options-row := HorizontalLayout {
+                    spacing: Dimensions.spacing-xs;
+                    alignment: center;
+
+                    Text {
+                        text: root.more-options-open ? Strings.edit-profile-less-options : Strings.edit-profile-more-options;
+                        font-size: Typography.size-xs;
+                        font-weight: Typography.weight-semibold;
+                        color: options-touch.has-hover ? Colors.white.brighter(root.brightness-step) : Colors.white;
+                        vertical-alignment: center;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        IconChevron {
+                            size: Dimensions.icon-size-sm;
+                            tint: Colors.white;
+                            transform-rotation: root.more-options-open ? Dimensions.rotation-flipped : Dimensions.rotation-none;
+
+                            animate transform-rotation {
+                                duration: Dimensions.duration-fast;
+                                easing: ease-out;
+                            }
+                        }
+                    }
+                }
+
+                options-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.toggle-more-options();
+                    }
+                }
+            }
+        }
+
+        if root.more-options-open: VerticalLayout {
+            spacing: Dimensions.spacing-xs;
+
+            Text {
+                text: Strings.edit-profile-jvm-arguments-label;
+                font-size: Typography.size-xs;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-secondary;
+            }
+
+            AppInput {
+                text: root.jvm-arguments;
+                placeholder: Strings.edit-profile-jvm-arguments-placeholder;
+                edited(value) => {
+                    root.jvm-changed(value);
+                }
+                accepted(_) => {
+                    root.submit();
+                }
+            }
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: root.presets-open;
+        hole-x: root.preset-anchor-x;
+        hole-y: root.preset-anchor-y;
+        hole-width: preset-trigger.width;
+        hole-height: preset-trigger.height;
+        clicked => {
+            root.presets-open = false;
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: root.supports-loader-version && loader-version-select.open;
+        hole-x: loader-version-select.field-abs-x - root.absolute-position.x;
+        hole-y: loader-version-select.field-abs-y - root.absolute-position.y;
+        hole-width: loader-version-select.field-width;
+        hole-height: loader-version-select.field-height;
+        clicked => {
+            loader-version-select.dismiss();
+        }
+    }
+
+    preset-menu := FloatingMenu {
+        x: root.preset-anchor-x;
+        y: root.preset-opens-upward
+            ? Math.max(root.preset-anchor-y - Dimensions.spacing-2xs - self.height, Dimensions.spacing-sm)
+            : root.preset-anchor-y + preset-trigger.height + Dimensions.spacing-2xs;
+        items: root.preset-options;
+        open: root.presets-open;
+        selected(id) => {
+            root.presets-open = false;
+            root.preset-selected(id);
+        }
+        dismissed => {
+            root.presets-open = false;
+        }
+    }
+
+    SearchSelectDropdown {
+        options: root.loader-version-options;
+        selected: root.loader-version;
+        empty-text: Strings.profile-form-loader-versions-empty;
+        open: root.supports-loader-version && loader-version-select.open;
+        highlighted-index <=> loader-version-select.highlighted-index;
+        highlight-scroll-token: loader-version-select.highlight-scroll-token;
+        anchor-x: loader-version-select.field-abs-x - root.absolute-position.x;
+        anchor-y: loader-version-select.field-abs-y - root.absolute-position.y;
+        anchor-width: loader-version-select.field-width;
+        anchor-height: loader-version-select.field-height;
+        viewport-height: root.height;
+        select(value) => {
+            loader-version-select.choose(value);
+        }
+        suppress-blur-changed(value) => {
+            loader-version-select.set-suppress-blur(value);
+        }
+        restore-focus => {
+            loader-version-select.focus-input();
+        }
+    }
+}

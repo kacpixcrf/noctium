@@ -1,0 +1,259 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { IconGithub } from "../icons/brands/github.slint";
+import { AppButton } from "../controls/button.slint";
+import { Separator } from "../controls/separator.slint";
+
+component AboutRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <string> detail;
+
+    spacing: Dimensions.spacing-md;
+    alignment: start;
+
+    Text {
+        width: Dimensions.about-label-width;
+        text: root.label;
+        font-size: Typography.size-sm;
+        color: Colors.text-secondary;
+        vertical-alignment: top;
+    }
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: Dimensions.spacing-3xs;
+
+        Text {
+            text: root.value;
+            font-size: Typography.size-sm;
+            color: Colors.text-primary;
+            wrap: word-wrap;
+        }
+
+        if root.detail != "": Text {
+            text: root.detail;
+            font-size: Typography.size-sm;
+            color: Colors.text-muted;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component SourceLink inherits Rectangle {
+    in property <string> label;
+
+    callback clicked();
+
+    private property <float> brightness-step: Colors.hover-brightness - 1.0;
+
+    height: link-row.preferred-height;
+    width: link-row.preferred-width;
+
+    link-row := HorizontalLayout {
+        spacing: Dimensions.spacing-xs;
+        alignment: start;
+
+        VerticalLayout {
+            alignment: center;
+
+            IconGithub {
+                size: Dimensions.icon-size-md;
+                tint: link-touch.has-hover ? Colors.green.brighter(root.brightness-step) : Colors.green;
+            }
+        }
+
+        Text {
+            text: root.label;
+            font-size: Typography.size-sm;
+            color: link-touch.has-hover ? Colors.green.brighter(root.brightness-step) : Colors.green;
+            vertical-alignment: center;
+        }
+    }
+
+    link-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component AboutScreen inherits VerticalLayout {
+    in property <string> system-version;
+    in property <string> app-version;
+    in property <string> version-date;
+    in property <string> slint-version;
+    in property <string> onyxium-version;
+    in property <string> source-url;
+    in property <string> onyxium-source-url;
+    in property <bool> load-failed: false;
+
+    callback retry();
+    callback open-source-code(string);
+
+    spacing: Dimensions.spacing-lg;
+
+    if root.load-failed: VerticalLayout {
+        alignment: center;
+        spacing: Dimensions.spacing-sm;
+
+        Text {
+            text: Strings.about-load-error;
+            font-size: Typography.size-sm;
+            color: Colors.text-secondary;
+            horizontal-alignment: center;
+        }
+
+        HorizontalLayout {
+            alignment: center;
+
+            AppButton {
+                text: Strings.common-retry;
+                clicked => {
+                    root.retry();
+                }
+            }
+        }
+    }
+
+    if !root.load-failed: VerticalLayout {
+        spacing: Dimensions.spacing-lg;
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-sm;
+
+            Text {
+                text: Strings.app-name;
+                font-size: Typography.size-md;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-primary;
+            }
+
+            VerticalLayout {
+                spacing: Dimensions.spacing-xs;
+
+                AboutRow {
+                    label: Strings.about-system;
+                    value: root.system-version;
+                }
+
+                AboutRow {
+                    label: Strings.about-version;
+                    value: root.app-version;
+                    detail: root.version-date;
+                }
+
+                if root.source-url != "": HorizontalLayout {
+                    spacing: Dimensions.spacing-md;
+                    alignment: start;
+
+                    Text {
+                        width: Dimensions.about-label-width;
+                        text: Strings.about-source-code;
+                        font-size: Typography.size-sm;
+                        color: Colors.text-secondary;
+                        vertical-alignment: center;
+                    }
+
+                    SourceLink {
+                        label: root.source-url;
+                        clicked => {
+                            root.open-source-code("noctium");
+                        }
+                    }
+                }
+            }
+        }
+
+        Separator {}
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-sm;
+
+            Text {
+                text: Strings.about-components;
+                font-size: Typography.size-md;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-primary;
+            }
+
+            VerticalLayout {
+                spacing: Dimensions.spacing-xs;
+
+                AboutRow {
+                    label: Strings.about-slint;
+                    value: root.slint-version;
+                }
+
+                HorizontalLayout {
+                    spacing: Dimensions.spacing-md;
+                    alignment: start;
+
+                    Text {
+                        width: Dimensions.about-label-width;
+                        text: Strings.about-onyxium;
+                        font-size: Typography.size-sm;
+                        color: Colors.text-secondary;
+                        vertical-alignment: top;
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Dimensions.spacing-3xs;
+
+                        Text {
+                            text: root.onyxium-version;
+                            font-size: Typography.size-sm;
+                            color: Colors.text-primary;
+                            wrap: word-wrap;
+                        }
+
+                        if root.onyxium-source-url != "": SourceLink {
+                            label: root.onyxium-source-url;
+                            clicked => {
+                                root.open-source-code("onyxium");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Separator {}
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-sm;
+
+            Text {
+                text: Strings.about-legal;
+                font-size: Typography.size-md;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-primary;
+            }
+
+            Text {
+                text: Strings.about-copyright;
+                font-size: Typography.size-sm;
+                color: Colors.text-primary;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: Strings.about-license;
+                font-size: Typography.size-sm;
+                color: Colors.text-primary;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: Strings.about-disclaimer;
+                font-size: Typography.size-xs;
+                color: Colors.text-muted;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

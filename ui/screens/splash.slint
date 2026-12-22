@@ -1,0 +1,75 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+
+export component SplashScreen inherits Rectangle {
+    in property <float> progress: 0.0;
+    in property <string> status-text;
+
+    background: Colors.bg-surface;
+
+    TouchArea {}
+
+    VerticalLayout {
+        alignment: center;
+        spacing: Dimensions.spacing-xl;
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: Dimensions.spacing-sm;
+
+            Image {
+                width: Dimensions.icon-size-2xl;
+                height: Dimensions.icon-size-2xl;
+                source: @image-url("../../assets/icons/icon.png");
+                image-fit: contain;
+            }
+
+            Text {
+                text: Strings.splash-title;
+                font-size: Typography.size-2xl;
+                font-weight: Typography.weight-semibold;
+                letter-spacing: Typography.size-2xl * Typography.letter-spacing-tight-ratio;
+                color: Colors.white;
+                vertical-alignment: center;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: Dimensions.spacing-sm;
+
+            HorizontalLayout {
+                alignment: center;
+
+                Rectangle {
+                    width: Dimensions.splash-progress-width;
+                    height: Dimensions.spacing-xs;
+                    background: Colors.overlay-subtle;
+                    clip: true;
+
+                    Rectangle {
+                        x: Dimensions.length-none;
+                        y: Dimensions.length-none;
+                        height: parent.height;
+                        width: parent.width * Math.min(Math.max(root.progress, 0.0), 1.0);
+                        background: Colors.green;
+
+                        animate width {
+                            duration: Dimensions.duration-slow;
+                            easing: ease-out;
+                        }
+                    }
+                }
+            }
+
+            if root.status-text != "": Text {
+                text: root.status-text;
+                font-size: Typography.size-sm;
+                color: Colors.text-secondary;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

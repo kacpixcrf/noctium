@@ -1,0 +1,176 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { IconClose } from "../icons/close.slint";
+import { IconComplete } from "../icons/complete.slint";
+import { IconError } from "../icons/error.slint";
+
+export enum ToastIcon {
+    none,
+    account,
+    complete,
+    error,
+}
+
+export component Toast inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <ToastIcon> icon: ToastIcon.none;
+    in property <image> avatar;
+    in property <float> progress: 1.0;
+    in property <bool> closing: false;
+
+    callback dismiss();
+    callback hover-changed(bool);
+
+    private property <bool> entered: false;
+    private property <bool> is-hovered: hover-area.has-hover || close-touch.has-hover;
+
+    Timer {
+        interval: Dimensions.duration-toast-tick;
+        running: !root.entered;
+        triggered => {
+            root.entered = true;
+        }
+    }
+
+    changed is-hovered => {
+        root.hover-changed(self.is-hovered);
+    }
+
+    width: Dimensions.toast-width;
+    height: root.closing ? Dimensions.length-none : card-layout.preferred-height;
+    clip: root.closing;
+    background: transparent;
+
+    animate height {
+        duration: Dimensions.duration-base;
+        easing: ease-out;
+    }
+
+    card := Rectangle {
+        x: (root.entered && !root.closing)
+            ? Dimensions.length-none
+            : Dimensions.toast-width + Dimensions.spacing-md;
+        y: Dimensions.length-none;
+        width: root.width;
+        height: card-layout.preferred-height;
+        opacity: (root.entered && !root.closing) ? 1.0 : 0.0;
+        background: Colors.bg-elevated;
+        border-radius: Dimensions.border-radius-none;
+        drop-shadow-offset-x: Dimensions.length-none;
+        drop-shadow-offset-y: Dimensions.spacing-2xs;
+        drop-shadow-blur: Dimensions.spacing-md;
+        drop-shadow-color: Colors.backdrop-overlay;
+        clip: true;
+
+        animate x, opacity {
+            duration: Dimensions.duration-base;
+            easing: ease-out;
+        }
+
+        hover-area := TouchArea {}
+
+        card-layout := VerticalLayout {
+            width: parent.width;
+
+            body := Rectangle {
+                height: Math.max(body-row.preferred-height, Dimensions.control-height-2xl);
+
+                body-row := HorizontalLayout {
+                    padding: Dimensions.spacing-sm;
+                    spacing: Dimensions.spacing-sm;
+                    alignment: stretch;
+
+                    if root.icon != ToastIcon.none: VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: Dimensions.icon-size-lg;
+                            height: Dimensions.icon-size-lg;
+
+                            if root.icon == ToastIcon.account: Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: root.avatar;
+                                image-rendering: pixelated;
+                            }
+
+                            if root.icon == ToastIcon.complete: IconComplete {
+                                size: Dimensions.icon-size-lg;
+                                tint: Colors.text-primary;
+                            }
+
+                            if root.icon == ToastIcon.error: IconError {
+                                size: Dimensions.icon-size-lg;
+                                tint: Colors.text-primary;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: Dimensions.spacing-3xs;
+
+                        Text {
+                            text: root.title;
+                            font-size: Typography.size-sm;
+                            font-weight: Typography.weight-semibold;
+                            color: Colors.white;
+                            wrap: word-wrap;
+                        }
+
+                        if root.subtitle != "": Text {
+                            text: root.subtitle;
+                            font-size: Typography.size-xs;
+                            font-weight: Typography.weight-regular;
+                            color: Colors.white;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Rectangle {
+                            width: Dimensions.control-height-sm;
+                            height: Dimensions.control-height-sm;
+
+                            IconClose {
+                                size: Dimensions.icon-size-md;
+                                tint: close-touch.has-hover ? Colors.text-secondary : Colors.white;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                            }
+
+                            close-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.dismiss();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: Dimensions.spacing-2xs;
+                background: Colors.overlay-medium;
+
+                Rectangle {
+                    x: Dimensions.length-none;
+                    width: parent.width * Math.min(Math.max(root.progress, 0.0), 1.0);
+                    height: parent.height;
+                    background: Colors.overlay-strong;
+
+                    animate width {
+                        duration: Dimensions.duration-toast-tick;
+                        easing: linear;
+                    }
+                }
+            }
+        }
+    }
+}

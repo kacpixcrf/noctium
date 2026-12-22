@@ -1,0 +1,132 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { AppButton, ButtonSize, ButtonVariant } from "../controls/button.slint";
+import { FieldError } from "../controls/field_error.slint";
+import { AppInput } from "../controls/input.slint";
+import { EditorScreen } from "../layout/editor_screen.slint";
+
+export component OfflineLoginScreen inherits Rectangle {
+    in property <bool> open: false;
+    in property <string> username;
+    in property <string> error;
+    in property <bool> submitting: false;
+
+    callback close();
+    callback username-changed(string);
+    callback submit(string);
+
+    private property <bool> has-error: root.error != "";
+
+    changed open => {
+        if self.open {
+            username-input.focus-input();
+        } else {
+            username-input.clear-input-focus();
+        }
+    }
+
+    EditorScreen {
+        width: parent.width;
+        height: parent.height;
+        title: Strings.accounts-offline-login-title;
+        close => {
+            root.close();
+        }
+
+        VerticalLayout {
+            padding-top: Dimensions.spacing-xl;
+            alignment: start;
+
+            HorizontalLayout {
+                alignment: center;
+                spacing: Dimensions.spacing-xs;
+
+                VerticalLayout {
+                    alignment: center;
+
+                    Image {
+                        width: Dimensions.icon-size-xl;
+                        height: Dimensions.icon-size-xl;
+                        source: @image-url("../../assets/icons/icon.png");
+                        image-fit: contain;
+                    }
+                }
+
+                Text {
+                    text: Strings.app-name;
+                    font-size: Typography.size-xl;
+                    font-weight: Typography.weight-regular;
+                    color: Colors.text-primary;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                height: Dimensions.spacing-lg;
+            }
+
+            Text {
+                text: Strings.accounts-offline-sign-in;
+                font-size: Typography.size-xl;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-primary;
+                horizontal-alignment: center;
+            }
+
+            Rectangle {
+                height: Dimensions.spacing-xs;
+            }
+
+            Text {
+                text: Strings.accounts-offline-sign-in-subtitle;
+                font-size: Typography.size-sm;
+                font-weight: Typography.weight-regular;
+                color: Colors.text-secondary;
+                horizontal-alignment: center;
+            }
+
+            Rectangle {
+                height: Dimensions.spacing-xl;
+            }
+
+            username-input := AppInput {
+                height: Dimensions.control-height-xl;
+                text: root.username;
+                floating-label: Strings.accounts-offline-nickname;
+                label-background: Colors.bg-base;
+                invalid: root.has-error;
+                edited(value) => {
+                    root.username-changed(value);
+                }
+                accepted(value) => {
+                    root.submit(value);
+                }
+            }
+
+            Rectangle {
+                height: Dimensions.spacing-2xs;
+            }
+
+            FieldError {
+                text: root.error;
+            }
+
+            Rectangle {
+                height: Dimensions.spacing-lg;
+            }
+
+            AppButton {
+                width: parent.width;
+                text: Strings.accounts-offline-login;
+                variant: ButtonVariant.primary;
+                size: ButtonSize.lg;
+                enabled: !root.submitting;
+                clicked => {
+                    root.submit(root.username);
+                }
+            }
+        }
+    }
+}

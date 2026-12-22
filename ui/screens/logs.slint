@@ -1,0 +1,176 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { IconLogs } from "../icons/logs.slint";
+import { ScrollArea } from "../controls/scroll_area.slint";
+
+export struct LogRunView {
+    run-id: string,
+    profile-name: string,
+    started-at: string,
+}
+
+export struct LogLineView {
+    id: int,
+    is-stderr: bool,
+    text: string,
+}
+
+export component LogsScreen inherits Rectangle {
+    in property <[LogRunView]> runs: [];
+    in property <string> selected-run-id;
+    in property <[LogLineView]> lines: [];
+
+    callback select-run(string);
+
+    background: Colors.bg-base;
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding: Dimensions.spacing-lg;
+        spacing: Dimensions.spacing-md;
+
+        Text {
+            text: Strings.logs-title;
+            font-size: Typography.size-xl;
+            font-weight: Typography.weight-semibold;
+            color: Colors.text-primary;
+        }
+
+        if root.runs.length == 0: VerticalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            spacing: Dimensions.spacing-sm;
+
+            HorizontalLayout {
+                alignment: center;
+
+                IconLogs {
+                    size: Dimensions.icon-size-2xl;
+                    tint: Colors.text-secondary;
+                }
+            }
+
+            Text {
+                text: Strings.logs-empty-title;
+                font-size: Typography.size-md;
+                font-weight: Typography.weight-semibold;
+                color: Colors.white;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: Strings.logs-empty-hint;
+                font-size: Typography.size-sm;
+                color: Colors.text-secondary;
+                horizontal-alignment: center;
+            }
+        }
+
+        if root.runs.length > 0: HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: Dimensions.spacing-sm;
+
+            Rectangle {
+                width: Dimensions.logs-sidebar-width;
+                background: Colors.bg-surface;
+                clip: true;
+
+                ScrollArea {
+                    width: parent.width;
+                    height: parent.height;
+                    content-height: runs-list.preferred-height;
+
+                    runs-list := VerticalLayout {
+                        width: parent.width;
+
+                        for run in root.runs: run-row := Rectangle {
+                            property <bool> is-active: run.run-id == root.selected-run-id;
+
+                            height: run-content.preferred-height;
+                            background:
+                                self.is-active ? Colors.bg-elevated :
+                                run-touch.has-hover ? Colors.overlay-subtle :
+                                transparent;
+
+                            animate background {
+                                duration: Dimensions.duration-fast;
+                                easing: ease-out;
+                            }
+
+                            Rectangle {
+                                x: Dimensions.length-none;
+                                width: Dimensions.indicator-size;
+                                height: run-row.is-active ? parent.height : Dimensions.length-none;
+                                y: (parent.height - self.height) / 2;
+                                background: Colors.green;
+                                border-radius: Dimensions.border-radius-none;
+
+                                animate height {
+                                    duration: Dimensions.duration-base;
+                                    easing: ease-out;
+                                }
+                            }
+
+                            run-content := VerticalLayout {
+                                padding-top: Dimensions.spacing-xs;
+                                padding-bottom: Dimensions.spacing-xs;
+                                padding-left: Dimensions.spacing-sm + Dimensions.indicator-size;
+                                padding-right: Dimensions.spacing-sm;
+                                spacing: Dimensions.spacing-3xs;
+
+                                Text {
+                                    text: run.profile-name;
+                                    font-size: Typography.size-sm;
+                                    font-weight: Typography.weight-semibold;
+                                    color: Colors.text-primary;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: run.started-at;
+                                    font-size: Typography.size-xs;
+                                    color: Colors.text-secondary;
+                                }
+                            }
+
+                            run-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.select-run(run.run-id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Colors.bg-surface;
+                clip: true;
+
+                output-scroll := ScrollArea {
+                    width: parent.width;
+                    height: parent.height;
+                    content-height: lines-list.preferred-height;
+
+                    lines-list := VerticalLayout {
+                        width: output-scroll.width;
+                        padding: Dimensions.spacing-sm;
+                        spacing: Dimensions.spacing-3xs;
+
+                        for entry in root.lines: Text {
+                            text: entry.text;
+                            font-size: Typography.size-xs;
+                            color: entry.is-stderr ? Colors.danger-light : Colors.text-primary;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

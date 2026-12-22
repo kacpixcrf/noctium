@@ -1,0 +1,14 @@
+import { Colors } from "../theme/colors.slint";
+import { Typography } from "../theme/typography.slint";
+
+export component FieldError inherits VerticalLayout {
+    in property <string> text;
+
+    if root.text != "": Text {
+        text: root.text;
+        color: Colors.danger;
+        font-size: Typography.size-xs;
+        font-weight: Typography.weight-medium;
+        wrap: word-wrap;
+    }
+}

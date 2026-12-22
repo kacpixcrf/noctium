@@ -1,0 +1,170 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { IconClose } from "../icons/close.slint";
+import { IconSearch } from "../icons/search.slint";
+
+export component AppInput inherits Rectangle {
+    in property <string> text;
+    in property <string> placeholder;
+    in property <string> floating-label;
+    in property <color> label-background: Colors.bg-base;
+    in property <bool> show-search-icon: false;
+    in property <bool> clearable: false;
+    in property <bool> invalid: false;
+    in property <bool> enabled: true;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
+
+    callback edited(string);
+    callback accepted(string);
+
+    private property <string> internal-text;
+    private property <bool> is-floating: input.has-focus || root.internal-text != "";
+
+    init => {
+        root.internal-text = root.text;
+    }
+
+    changed text => {
+        if root.internal-text != self.text {
+            root.internal-text = self.text;
+        }
+    }
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    public function clear-input-focus() {
+        input.clear-focus();
+    }
+
+    height: Dimensions.control-height-lg;
+    background: Colors.bg-surface;
+    border-radius: Dimensions.border-radius-none;
+    border-width: Dimensions.border-width-control;
+    border-color:
+        !root.enabled ? Colors.bg-overlay :
+        root.invalid ? Colors.danger :
+        input.has-focus ? Colors.white :
+        touch.has-hover ? Colors.green-light :
+        Colors.green;
+
+    animate border-color {
+        duration: Dimensions.duration-fast;
+        easing: ease-out;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.text : MouseCursor.default;
+        clicked => {
+            input.focus();
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Dimensions.spacing-sm;
+        padding-right: Dimensions.spacing-sm;
+        spacing: Dimensions.spacing-xs;
+        alignment: stretch;
+
+        if root.show-search-icon: VerticalLayout {
+            alignment: center;
+
+            IconSearch {
+                size: Dimensions.icon-size-md;
+                tint: Colors.text-muted;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+
+            if root.internal-text == "" && root.placeholder != "": Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.placeholder;
+                color: Colors.text-muted;
+                font-size: Typography.size-sm;
+                font-weight: Typography.weight-regular;
+                horizontal-alignment: root.horizontal-alignment;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            input := TextInput {
+                width: parent.width;
+                height: parent.height;
+                text <=> root.internal-text;
+                enabled: root.enabled;
+                single-line: true;
+                horizontal-alignment: root.horizontal-alignment;
+                vertical-alignment: center;
+                color: root.enabled ? Colors.text-primary : Colors.text-muted;
+                font-size: Typography.size-sm;
+                font-weight: Typography.weight-regular;
+                selection-background-color: Colors.green-dim;
+                selection-foreground-color: Colors.white;
+                edited => {
+                    root.edited(self.text);
+                }
+                accepted => {
+                    root.accepted(self.text);
+                }
+            }
+        }
+
+        if root.clearable && root.internal-text != "": VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: Dimensions.control-height-md;
+                height: Dimensions.control-height-md;
+
+                IconClose {
+                    size: Dimensions.icon-size-md;
+                    tint: clear-touch.has-hover ? Colors.text-primary : Colors.text-muted;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                clear-touch := TouchArea {
+                    enabled: root.enabled;
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.internal-text = "";
+                        root.edited("");
+                    }
+                }
+            }
+        }
+    }
+
+    if root.floating-label != "": Rectangle {
+        x: Dimensions.spacing-xs;
+        y: root.is-floating ? -self.height / 2 : (parent.height - self.height) / 2;
+        width: label-text.preferred-width + Dimensions.spacing-3xs * 2;
+        height: label-text.preferred-height;
+        background: root.is-floating ? root.label-background : transparent;
+
+        animate y {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+
+        label-text := Text {
+            x: Dimensions.spacing-3xs;
+            text: root.floating-label;
+            font-size: root.is-floating ? Typography.size-xs : Typography.size-sm;
+            color: root.invalid ? Colors.danger : Colors.text-muted;
+            vertical-alignment: center;
+
+            animate font-size {
+                duration: Dimensions.duration-fast;
+                easing: ease-out;
+            }
+        }
+    }
+}

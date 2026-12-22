@@ -1,0 +1,398 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { IconCheck } from "../icons/check.slint";
+import { AppInput } from "../controls/input.slint";
+import { FieldError } from "../controls/field_error.slint";
+import { PopupBackdrop } from "../controls/popup_backdrop.slint";
+import { SearchSelect, SearchSelectDropdown, SelectOption, SelectStatus } from "../controls/search_select.slint";
+import { EditorScreen } from "../layout/editor_screen.slint";
+
+export struct LoaderOption {
+    id: string,
+    name: string,
+    icon: image,
+}
+
+export component CreateProfileScreen inherits Rectangle {
+    in property <bool> open: false;
+    in property <string> name;
+    in property <string> loader;
+    in property <[LoaderOption]> loader-options;
+    in property <bool> include-snapshots;
+    in property <bool> supports-loader-version;
+    in property <SelectStatus> version-status: SelectStatus.ready;
+    in property <[SelectOption]> version-options;
+    in property <string> selected-version;
+    in property <string> selected-version-label;
+    in property <SelectStatus> loader-version-status: SelectStatus.ready;
+    in property <[SelectOption]> loader-version-options;
+    in property <string> selected-loader-version;
+    in property <string> selected-loader-version-label;
+    in property <image> header-icon;
+    in property <string> name-error;
+    in property <string> version-error;
+    in property <bool> submitting: false;
+
+    callback close();
+    callback name-changed(string);
+    callback loader-changed(string);
+    callback toggle-snapshots();
+    callback version-changed(string);
+    callback filter-versions(string);
+    callback loader-version-changed(string);
+    callback filter-loader-versions(string);
+    callback retry-versions();
+    callback retry-loader-versions();
+    callback submit();
+
+    private property <float> brightness-step: Colors.hover-brightness - 1.0;
+    private property <bool> any-popup-open: version-select.open || loader-version-select.open;
+
+    changed open => {
+        if self.open {
+            name-input.focus-input();
+        } else {
+            version-select.dismiss();
+            loader-version-select.dismiss();
+        }
+    }
+
+    changed supports-loader-version => {
+        if !self.supports-loader-version {
+            loader-version-select.dismiss();
+        }
+    }
+
+    EditorScreen {
+        width: parent.width;
+        height: parent.height;
+        title: Strings.library-new-profile;
+        cancel-label: Strings.common-cancel;
+        submit-label: Strings.create-profile-create;
+        submit-enabled: !root.submitting;
+        has-open-popup: root.any-popup-open;
+        dismiss-popups => {
+            version-select.dismiss();
+            loader-version-select.dismiss();
+        }
+        close => {
+            root.close();
+        }
+        submit => {
+            root.submit();
+        }
+
+        HorizontalLayout {
+            alignment: center;
+
+            Image {
+                width: Dimensions.icon-size-2xl;
+                height: Dimensions.icon-size-2xl;
+                source: root.header-icon;
+                image-fit: contain;
+            }
+        }
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-xs;
+
+            Text {
+                text: Strings.create-profile-name-label;
+                font-size: Typography.size-xs;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-secondary;
+            }
+
+            name-input := AppInput {
+                text: root.name;
+                placeholder: Strings.create-profile-name-placeholder;
+                invalid: root.name-error != "";
+                edited(value) => {
+                    root.name-changed(value);
+                }
+                accepted(_) => {
+                    root.submit();
+                }
+            }
+
+            FieldError {
+                text: root.name-error;
+            }
+        }
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-xs;
+
+            Text {
+                text: Strings.create-profile-loader-label;
+                font-size: Typography.size-xs;
+                font-weight: Typography.weight-semibold;
+                color: Colors.text-secondary;
+            }
+
+            HorizontalLayout {
+                spacing: Dimensions.spacing-xs;
+
+                for option in root.loader-options: tile := Rectangle {
+                    property <bool> is-selected: root.loader == option.id;
+                    property <color> base-fill: self.is-selected ? Colors.green-dim : Colors.bg-elevated;
+                    property <color> base-border: self.is-selected ? Colors.green : Colors.bg-overlay;
+
+                    horizontal-stretch: 1;
+                    height: Dimensions.control-height-2xl;
+                    border-radius: Dimensions.border-radius-none;
+                    border-width: Dimensions.border-width-control;
+                    background: tile-touch.has-hover ? self.base-fill.brighter(root.brightness-step) : self.base-fill;
+                    border-color:
+                        tile-touch.pressed ? self.base-fill :
+                        tile-touch.has-hover ? self.base-border.brighter(root.brightness-step) :
+                        self.base-border;
+
+                    animate background, border-color {
+                        duration: Dimensions.duration-fast;
+                        easing: ease-out;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: Dimensions.spacing-xs;
+
+                        HorizontalLayout {
+                            alignment: center;
+
+                            Image {
+                                width: Dimensions.icon-size-xl;
+                                height: Dimensions.icon-size-xl;
+                                source: option.icon;
+                                image-fit: contain;
+                            }
+                        }
+
+                        Text {
+                            text: option.name;
+                            font-size: Typography.size-xs;
+                            font-weight: Typography.weight-semibold;
+                            color: tile.is-selected ? Colors.green : Colors.text-primary;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    tile-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.loader-changed(option.id);
+                        }
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: Dimensions.length-none;
+
+            VerticalLayout {
+                spacing: Dimensions.spacing-xs;
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    spacing: Dimensions.spacing-xs;
+
+                    Text {
+                        text: Strings.create-profile-version-label;
+                        font-size: Typography.size-xs;
+                        font-weight: Typography.weight-semibold;
+                        color: Colors.text-secondary;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        width: snapshot-row.preferred-width;
+                        height: Dimensions.control-height-sm;
+
+                        snapshot-row := HorizontalLayout {
+                            spacing: Dimensions.spacing-xs;
+                            alignment: center;
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Rectangle {
+                                    width: Dimensions.icon-size-md;
+                                    height: Dimensions.icon-size-md;
+                                    border-radius: Dimensions.border-radius-none;
+                                    border-width: Dimensions.border-width-control;
+                                    border-color: snapshot-touch.has-hover ? Colors.green-light : Colors.green;
+                                    background: root.include-snapshots ? Colors.green : Colors.bg-surface;
+
+                                    animate background, border-color {
+                                        duration: Dimensions.duration-fast;
+                                        easing: ease-out;
+                                    }
+
+                                    if root.include-snapshots: IconCheck {
+                                        size: Dimensions.icon-size-sm;
+                                        tint: Colors.text-on-color;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: Strings.create-profile-include-snapshots;
+                                font-size: Typography.size-xs;
+                                font-weight: Typography.weight-medium;
+                                color: Colors.text-secondary;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        snapshot-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.toggle-snapshots();
+                            }
+                        }
+                    }
+                }
+
+                version-select := SearchSelect {
+                    options: root.version-options;
+                    selected: root.selected-version;
+                    selected-label: root.selected-version-label;
+                    status: root.version-status;
+                    search-placeholder: Strings.create-profile-version-search;
+                    loading-text: Strings.create-profile-versions-loading;
+                    error-text: Strings.create-profile-versions-error;
+                    retry-label: Strings.common-retry;
+                    select(value) => {
+                        root.version-changed(value);
+                    }
+                    query-changed(query) => {
+                        root.filter-versions(query);
+                    }
+                    retry => {
+                        root.retry-versions();
+                    }
+                }
+
+                FieldError {
+                    text: root.version-error;
+                }
+            }
+
+            Rectangle {
+                height: root.supports-loader-version ? loader-version-section.preferred-height : Dimensions.length-none;
+                visible: root.supports-loader-version;
+                clip: true;
+
+                loader-version-section := VerticalLayout {
+                    width: parent.width;
+                    padding-top: Dimensions.spacing-lg;
+                    spacing: Dimensions.spacing-xs;
+
+                    Text {
+                        text: Strings.profile-form-loader-version-label;
+                        font-size: Typography.size-xs;
+                        font-weight: Typography.weight-semibold;
+                        color: Colors.text-secondary;
+                    }
+
+                    loader-version-select := SearchSelect {
+                        options: root.loader-version-options;
+                        selected: root.selected-loader-version;
+                        selected-label: root.selected-loader-version-label;
+                        status: root.loader-version-status;
+                        search-placeholder: Strings.profile-form-loader-version-search;
+                        loading-text: Strings.profile-form-loader-versions-loading;
+                        error-text: Strings.profile-form-loader-versions-error;
+                        retry-label: Strings.common-retry;
+                        select(value) => {
+                            root.loader-version-changed(value);
+                        }
+                        query-changed(query) => {
+                            root.filter-loader-versions(query);
+                        }
+                        retry => {
+                            root.retry-loader-versions();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: version-select.open;
+        hole-x: version-select.field-abs-x - root.absolute-position.x;
+        hole-y: version-select.field-abs-y - root.absolute-position.y;
+        hole-width: version-select.field-width;
+        hole-height: version-select.field-height;
+        clicked => {
+            version-select.dismiss();
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: root.supports-loader-version && loader-version-select.open;
+        hole-x: loader-version-select.field-abs-x - root.absolute-position.x;
+        hole-y: loader-version-select.field-abs-y - root.absolute-position.y;
+        hole-width: loader-version-select.field-width;
+        hole-height: loader-version-select.field-height;
+        clicked => {
+            loader-version-select.dismiss();
+        }
+    }
+
+    SearchSelectDropdown {
+        options: root.version-options;
+        selected: root.selected-version;
+        empty-text: Strings.create-profile-versions-empty;
+        open: version-select.open;
+        highlighted-index <=> version-select.highlighted-index;
+        highlight-scroll-token: version-select.highlight-scroll-token;
+        anchor-x: version-select.field-abs-x - root.absolute-position.x;
+        anchor-y: version-select.field-abs-y - root.absolute-position.y;
+        anchor-width: version-select.field-width;
+        anchor-height: version-select.field-height;
+        viewport-height: root.height;
+        select(value) => {
+            version-select.choose(value);
+        }
+        suppress-blur-changed(value) => {
+            version-select.set-suppress-blur(value);
+        }
+        restore-focus => {
+            version-select.focus-input();
+        }
+    }
+
+    SearchSelectDropdown {
+        options: root.loader-version-options;
+        selected: root.selected-loader-version;
+        empty-text: Strings.profile-form-loader-versions-empty;
+        open: root.supports-loader-version && loader-version-select.open;
+        highlighted-index <=> loader-version-select.highlighted-index;
+        highlight-scroll-token: loader-version-select.highlight-scroll-token;
+        anchor-x: loader-version-select.field-abs-x - root.absolute-position.x;
+        anchor-y: loader-version-select.field-abs-y - root.absolute-position.y;
+        anchor-width: loader-version-select.field-width;
+        anchor-height: loader-version-select.field-height;
+        viewport-height: root.height;
+        select(value) => {
+            loader-version-select.choose(value);
+        }
+        suppress-blur-changed(value) => {
+            loader-version-select.set-suppress-blur(value);
+        }
+        restore-focus => {
+            loader-version-select.focus-input();
+        }
+    }
+}

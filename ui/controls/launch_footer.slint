@@ -1,0 +1,88 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { AppButton, ButtonSize } from "button.slint";
+
+export struct LaunchItem {
+    id: string,
+    text: string,
+    progress: float,
+    indeterminate: bool,
+}
+
+export component LaunchFooter inherits Rectangle {
+    in property <[LaunchItem]> items: [];
+    in property <string> cancel-label;
+
+    callback cancel(string);
+
+    background: Colors.bg-elevated;
+    visible: root.items.length > 0;
+    height: root.items.length > 0 ? content.preferred-height : Dimensions.length-none;
+
+    content := VerticalLayout {
+        padding-top: Dimensions.spacing-sm;
+        padding-bottom: Dimensions.spacing-sm;
+        padding-left: Dimensions.spacing-lg;
+        padding-right: Dimensions.spacing-lg;
+        spacing: Dimensions.spacing-xs;
+
+        for item in root.items: HorizontalLayout {
+            spacing: Dimensions.spacing-xs;
+            alignment: stretch;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                height: Dimensions.control-height-md;
+                background: Colors.bg-base;
+                clip: true;
+
+                if !item.indeterminate: Rectangle {
+                    x: Dimensions.length-none;
+                    y: Dimensions.length-none;
+                    height: parent.height;
+                    width: parent.width * Math.min(Math.max(item.progress, 0.0), 1.0);
+                    background: Colors.green-dark;
+
+                    animate width {
+                        duration: Dimensions.duration-base;
+                        easing: ease-out;
+                    }
+                }
+
+                if item.indeterminate: Rectangle {
+                    property <float> cycle: Math.mod(animation-tick() / Dimensions.duration-unit, Dimensions.duration-loop / Dimensions.duration-unit) / (Dimensions.duration-loop / Dimensions.duration-unit);
+
+                    y: Dimensions.length-none;
+                    height: parent.height;
+                    width: parent.width / 3;
+                    x: (self.cycle * 4.0 - 1.0) * self.width;
+                    background: Colors.green-dark;
+                }
+
+                HorizontalLayout {
+                    padding-left: Dimensions.spacing-sm;
+                    padding-right: Dimensions.spacing-sm;
+
+                    Text {
+                        text: item.text;
+                        font-size: Typography.size-sm;
+                        font-weight: Typography.weight-medium;
+                        color: Colors.white;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            AppButton {
+                text: root.cancel-label;
+                size: ButtonSize.sm;
+                height: Dimensions.control-height-md;
+                clicked => {
+                    root.cancel(item.id);
+                }
+            }
+        }
+    }
+}

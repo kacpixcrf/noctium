@@ -1,0 +1,25 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component IconClose inherits Rectangle {
+    in property <length> size: Dimensions.icon-size-md;
+    in property <color> tint: Colors.text-primary;
+
+    width: root.size;
+    height: root.size;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint;
+        stroke: root.tint;
+        stroke-width: root.size * Dimensions.icon-stroke-ratio;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z";
+    }
+}

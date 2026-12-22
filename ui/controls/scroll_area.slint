@@ -1,0 +1,131 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component ScrollArea inherits Rectangle {
+    in property <length> content-height;
+
+    out property <length> scroll-y: flick.content-y;
+    out property <bool> scrollbar-active: track-touch.pressed || thumb-touch.pressed;
+    out property <bool> can-scroll: root.max-scroll > Dimensions.length-none;
+
+    callback scrollbar-active-changed(bool);
+    callback clicked();
+
+    private property <length> max-scroll: Math.max(root.content-height - root.height, Dimensions.length-none);
+    private property <length> thumb-height:
+        root.content-height > Dimensions.length-none
+            ? Math.min(Math.max(root.height * (root.height / root.content-height), Dimensions.control-height-sm), root.height)
+            : root.height;
+    private property <length> track-travel: Math.max(root.height - self.thumb-height, Dimensions.length-none);
+    private property <float> scroll-ratio:
+        root.max-scroll > Dimensions.length-none
+            ? (-flick.content-y) / root.max-scroll
+            : 0.0;
+
+    function clamp-scroll(target: length) -> length {
+        return Math.max(-root.max-scroll, Math.min(Dimensions.length-none, target));
+    }
+
+    function set-scroll-from-thumb-y(target-y: length) {
+        if root.track-travel <= Dimensions.length-none {
+            flick.content-y = Dimensions.length-none;
+            return;
+        }
+        flick.content-y = root.clamp-scroll(-root.max-scroll * (Math.max(Dimensions.length-none, Math.min(root.track-travel, target-y)) / root.track-travel));
+    }
+
+    public function scroll-item-into-view(item-y: length, item-height: length) {
+        if !root.can-scroll {
+            return;
+        }
+        if item-y < -flick.content-y {
+            flick.content-y = root.clamp-scroll(-item-y);
+        } else if item-y + item-height > -flick.content-y + root.height {
+            flick.content-y = root.clamp-scroll(root.height - item-y - item-height);
+        }
+    }
+
+    changed content-height => {
+        flick.content-y = root.clamp-scroll(flick.content-y);
+    }
+
+    changed height => {
+        flick.content-y = root.clamp-scroll(flick.content-y);
+    }
+
+    changed scrollbar-active => {
+        root.scrollbar-active-changed(self.scrollbar-active);
+    }
+
+    clip: true;
+
+    wheel-area := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            root.clicked();
+        }
+        scroll-event(event) => {
+            if !root.can-scroll {
+                return reject;
+            }
+            if root.clamp-scroll(flick.content-y + event.delta-y) == flick.content-y {
+                return reject;
+            }
+            flick.content-y = root.clamp-scroll(flick.content-y + event.delta-y);
+            return accept;
+        }
+
+        flick := Flickable {
+            width: parent.width;
+            height: parent.height;
+            interactive: false;
+            content-height: root.content-height;
+
+            @children
+        }
+    }
+
+    track := Rectangle {
+        visible: root.can-scroll;
+        x: parent.width - self.width;
+        y: Dimensions.length-none;
+        width: Dimensions.scrollbar-size;
+        height: parent.height;
+        background: transparent;
+
+        track-touch := TouchArea {
+            enabled: root.can-scroll;
+            width: parent.width;
+            height: parent.height;
+            clicked => {
+                root.set-scroll-from-thumb-y(self.mouse-y - root.thumb-height / 2);
+            }
+        }
+
+        thumb := Rectangle {
+            x: Dimensions.length-none;
+            y: root.track-travel * root.scroll-ratio;
+            width: parent.width;
+            height: root.thumb-height;
+            border-radius: Dimensions.border-radius-none;
+            background: thumb-touch.pressed || thumb-touch.has-hover ? Colors.overlay-medium : Colors.overlay-subtle;
+
+            animate background {
+                duration: Dimensions.duration-fast;
+                easing: ease-out;
+            }
+
+            thumb-touch := TouchArea {
+                enabled: root.can-scroll;
+                width: parent.width;
+                height: parent.height;
+                moved => {
+                    if self.pressed {
+                        root.set-scroll-from-thumb-y(thumb.y + self.mouse-y - self.pressed-y);
+                    }
+                }
+            }
+        }
+    }
+}

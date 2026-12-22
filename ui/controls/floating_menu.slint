@@ -1,0 +1,146 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { ScrollArea } from "scroll_area.slint";
+
+export struct MenuOption {
+    id: string,
+    label: string,
+    detail: string,
+    icon: image,
+    has-icon: bool,
+    active: bool,
+}
+
+component FloatingMenuItem inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in property <image> icon;
+    in property <bool> has-icon: false;
+    in property <bool> active: false;
+
+    callback clicked();
+
+    height: Dimensions.control-height-md;
+    background: touch.has-hover ? Colors.bg-overlay : transparent;
+    border-radius: Dimensions.border-radius-none;
+
+    animate background {
+        duration: Dimensions.duration-fast;
+        easing: ease-out;
+    }
+
+    HorizontalLayout {
+        padding-left: Dimensions.spacing-md;
+        padding-right: Dimensions.spacing-md;
+        spacing: Dimensions.spacing-md;
+
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: Dimensions.spacing-xs;
+
+            if root.has-icon: VerticalLayout {
+                alignment: center;
+
+                Image {
+                    width: Dimensions.icon-size-md;
+                    height: Dimensions.icon-size-md;
+                    source: root.icon;
+                    image-fit: contain;
+                }
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.label;
+                font-size: Typography.size-sm;
+                font-weight: Typography.weight-medium;
+                color: root.active ? Colors.green : Colors.text-primary;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        if root.detail != "": Text {
+            text: root.detail;
+            font-size: Typography.size-sm;
+            font-weight: Typography.weight-medium;
+            color: Colors.text-secondary;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component FloatingMenu inherits Rectangle {
+    in property <[MenuOption]> items;
+    in property <bool> open: false;
+
+    out property <bool> showing: self.opacity > 0.0;
+
+    callback selected(string);
+    callback dismissed();
+
+    private property <length> content-height: root.items.length * Dimensions.control-height-md + Dimensions.spacing-2xs * 2;
+
+    width: Math.max(menu-content.preferred-width, Dimensions.menu-min-width);
+    height: Math.min(root.content-height, Dimensions.dropdown-max-height);
+    background: Colors.bg-elevated;
+    border-radius: Dimensions.border-radius-none;
+    drop-shadow-offset-x: Dimensions.length-none;
+    drop-shadow-offset-y: Dimensions.spacing-2xs;
+    drop-shadow-blur: Dimensions.spacing-md;
+    drop-shadow-color: Colors.backdrop-overlay;
+    clip: true;
+    visible: root.open || self.opacity > 0.0;
+    opacity: root.open ? 1.0 : 0.0;
+
+    animate opacity {
+        duration: Dimensions.duration-fast;
+        easing: ease-out;
+    }
+
+    changed open => {
+        if self.open {
+            menu-focus.focus();
+        }
+    }
+
+    menu-focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.dismissed();
+                return accept;
+            }
+            return reject;
+        }
+
+        ScrollArea {
+            width: parent.width;
+            height: parent.height;
+            content-height: root.content-height;
+
+            menu-content := VerticalLayout {
+                padding-top: Dimensions.spacing-2xs;
+                padding-bottom: Dimensions.spacing-2xs;
+
+                for item in root.items: FloatingMenuItem {
+                    label: item.label;
+                    detail: item.detail;
+                    icon: item.icon;
+                    has-icon: item.has-icon;
+                    active: item.active;
+                    clicked => {
+                        root.selected(item.id);
+                    }
+                }
+            }
+        }
+    }
+}

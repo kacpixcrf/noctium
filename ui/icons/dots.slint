@@ -1,0 +1,25 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component IconDots inherits Rectangle {
+    in property <length> size: Dimensions.icon-size-md;
+    in property <color> tint: Colors.text-primary;
+
+    width: root.size;
+    height: root.size;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint;
+        stroke: root.tint;
+        stroke-width: root.size * Dimensions.icon-stroke-ratio;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M156,128a28,28,0,1,1-28-28A28,28,0,0,1,156,128ZM48,100a28,28,0,1,0,28,28A28,28,0,0,0,48,100Zm160,0a28,28,0,1,0,28,28A28,28,0,0,0,208,100Z";
+    }
+}

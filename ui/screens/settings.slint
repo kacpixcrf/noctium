@@ -1,0 +1,169 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { EditorScreen } from "../layout/editor_screen.slint";
+import { PopupBackdrop } from "../controls/popup_backdrop.slint";
+import { SearchSelect, SearchSelectDropdown, SelectOption, SelectStatus } from "../controls/search_select.slint";
+import { AboutScreen } from "about.slint";
+
+export component SettingsScreen inherits Rectangle {
+    in-out property <string> active-tab: "general";
+    in property <bool> settings-load-failed: false;
+    in property <string> language;
+    in property <string> language-label;
+    in property <[SelectOption]> language-options: [];
+    in property <string> system-version;
+    in property <string> app-version;
+    in property <string> version-date;
+    in property <string> slint-version;
+    in property <string> onyxium-version;
+    in property <string> source-url;
+    in property <string> onyxium-source-url;
+    in property <bool> about-load-failed: false;
+
+    callback tab-changed(string);
+    callback retry-settings();
+    callback select-language(string);
+    callback filter-languages(string);
+    callback retry-about();
+    callback open-source-code(string);
+
+    changed visible => {
+        if !self.visible {
+            language-select.dismiss();
+        }
+    }
+
+    background: Colors.bg-base;
+
+    EditorScreen {
+        width: parent.width;
+        height: parent.height;
+        overlay: false;
+        closable: false;
+        show-title: false;
+        has-open-popup: language-select.open;
+        dismiss-popups => {
+            language-select.dismiss();
+        }
+        tabs: [
+            { id: "general", label: Strings.settings-tab-general },
+            { id: "about", label: Strings.settings-tab-about },
+        ];
+        active-tab <=> root.active-tab;
+        tab-changed(id) => {
+            language-select.dismiss();
+            root.tab-changed(id);
+        }
+
+        Rectangle {
+            height: root.active-tab == "general" ? general-tab.preferred-height : about-tab.preferred-height;
+
+            general-tab := VerticalLayout {
+                y: Dimensions.length-none;
+                width: parent.width;
+                height: self.preferred-height;
+                alignment: start;
+                spacing: Dimensions.spacing-xs;
+                opacity: root.active-tab == "general" ? 1.0 : 0.0;
+                visible: root.active-tab == "general";
+
+                animate opacity {
+                    duration: Dimensions.duration-fast;
+                    easing: ease-out;
+                }
+
+                Text {
+                    text: Strings.settings-language-label;
+                    font-size: Typography.size-sm;
+                    font-weight: Typography.weight-semibold;
+                    color: Colors.text-primary;
+                }
+
+                language-select := SearchSelect {
+                    options: root.language-options;
+                    selected: root.language;
+                    selected-label: root.language-label;
+                    search-placeholder: Strings.settings-language-search;
+                    loading-text: Strings.settings-loading;
+                    error-text: Strings.settings-load-error;
+                    retry-label: Strings.common-retry;
+                    status: root.settings-load-failed ? SelectStatus.error : SelectStatus.ready;
+                    select(value) => {
+                        root.select-language(value);
+                    }
+                    query-changed(value) => {
+                        root.filter-languages(value);
+                    }
+                    retry => {
+                        root.retry-settings();
+                    }
+                }
+            }
+
+            about-tab := AboutScreen {
+                y: Dimensions.length-none;
+                width: parent.width;
+                height: self.preferred-height;
+                opacity: root.active-tab == "about" ? 1.0 : 0.0;
+                visible: root.active-tab == "about";
+                system-version: root.system-version;
+                app-version: root.app-version;
+                version-date: root.version-date;
+                slint-version: root.slint-version;
+                onyxium-version: root.onyxium-version;
+                source-url: root.source-url;
+                onyxium-source-url: root.onyxium-source-url;
+                load-failed: root.about-load-failed;
+                retry => {
+                    root.retry-about();
+                }
+                open-source-code(id) => {
+                    root.open-source-code(id);
+                }
+
+                animate opacity {
+                    duration: Dimensions.duration-fast;
+                    easing: ease-out;
+                }
+            }
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: language-select.open;
+        hole-x: language-select.field-abs-x - root.absolute-position.x;
+        hole-y: language-select.field-abs-y - root.absolute-position.y;
+        hole-width: language-select.field-width;
+        hole-height: language-select.field-height;
+        clicked => {
+            language-select.dismiss();
+        }
+    }
+
+    SearchSelectDropdown {
+        options: root.language-options;
+        selected: root.language;
+        empty-text: Strings.settings-languages-empty;
+        open: language-select.open;
+        highlighted-index <=> language-select.highlighted-index;
+        highlight-scroll-token: language-select.highlight-scroll-token;
+        anchor-x: language-select.field-abs-x - root.absolute-position.x;
+        anchor-y: language-select.field-abs-y - root.absolute-position.y;
+        anchor-width: language-select.field-width;
+        anchor-height: language-select.field-height;
+        viewport-height: root.height;
+        select(value) => {
+            language-select.choose(value);
+        }
+        suppress-blur-changed(value) => {
+            language-select.set-suppress-blur(value);
+        }
+        restore-focus => {
+            language-select.focus-input();
+        }
+    }
+}

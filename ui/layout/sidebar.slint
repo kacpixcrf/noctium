@@ -1,0 +1,175 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { IconRocket } from "../icons/rocket.slint";
+import { IconLibrary } from "../icons/library.slint";
+import { IconLogs } from "../icons/logs.slint";
+import { IconSettings } from "../icons/settings.slint";
+
+component NavItem inherits Rectangle {
+    in property <bool> active: false;
+    in property <string> tooltip;
+
+    callback clicked();
+
+    out property <color> icon-tint: root.active || touch.has-hover ? Colors.white : Colors.text-secondary;
+
+    width: Dimensions.spacing-2xl;
+    height: Dimensions.spacing-2xl;
+    background: touch.has-hover ? Colors.overlay-subtle : transparent;
+    border-radius: Dimensions.border-radius-none;
+
+    animate background {
+        duration: Dimensions.duration-base;
+        easing: ease-out;
+    }
+
+    Rectangle {
+        x: -((Dimensions.sidebar-width - Dimensions.spacing-2xl) / 2);
+        width: Dimensions.indicator-size;
+        height: root.active ? Dimensions.spacing-lg : Dimensions.length-none;
+        y: (parent.height - self.height) / 2;
+        background: Colors.white;
+        border-radius: Dimensions.border-radius-none;
+
+        animate height {
+            duration: Dimensions.duration-base;
+            easing: ease-out;
+        }
+    }
+
+    Rectangle {
+        width: Dimensions.icon-size-nav;
+        height: Dimensions.icon-size-nav;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+
+        @children
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    if touch.has-hover && root.tooltip != "": Rectangle {
+        x: parent.width + (Dimensions.sidebar-width - parent.width) / 2 + Dimensions.spacing-xs;
+        y: (parent.height - self.height) / 2;
+        width: tip-text.preferred-width + Dimensions.spacing-sm * 2;
+        height: tip-text.preferred-height + Dimensions.spacing-2xs * 2;
+        background: Colors.bg-elevated;
+        border-radius: Dimensions.border-radius-none;
+        drop-shadow-offset-x: Dimensions.length-none;
+        drop-shadow-offset-y: Dimensions.spacing-2xs;
+        drop-shadow-blur: Dimensions.spacing-md;
+        drop-shadow-color: Colors.backdrop-overlay;
+
+        tip-text := Text {
+            text: root.tooltip;
+            color: Colors.text-primary;
+            font-size: Typography.size-xs;
+            font-weight: Typography.weight-semibold;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <string> active-category;
+    in property <string> home-label;
+    in property <string> library-label;
+    in property <string> logs-label;
+    in property <string> settings-label;
+
+    callback change-category(string);
+
+    width: Dimensions.sidebar-width;
+    background: Colors.bg-surface;
+
+    VerticalLayout {
+        padding-top: Dimensions.spacing-md;
+        padding-bottom: Dimensions.spacing-sm;
+        alignment: space-between;
+
+        VerticalLayout {
+            spacing: Dimensions.spacing-md;
+            alignment: start;
+
+            HorizontalLayout {
+                alignment: center;
+
+                home-item := NavItem {
+                    active: root.active-category == "home";
+                    tooltip: root.home-label;
+                    clicked => {
+                        root.change-category("home");
+                    }
+
+                    IconRocket {
+                        size: Dimensions.icon-size-nav;
+                        tint: home-item.icon-tint;
+                        filled: root.active-category == "home";
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: center;
+
+                library-item := NavItem {
+                    active: root.active-category == "library";
+                    tooltip: root.library-label;
+                    clicked => {
+                        root.change-category("library");
+                    }
+
+                    IconLibrary {
+                        size: Dimensions.icon-size-nav;
+                        tint: library-item.icon-tint;
+                        filled: root.active-category == "library";
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: center;
+
+                logs-item := NavItem {
+                    active: root.active-category == "logs";
+                    tooltip: root.logs-label;
+                    clicked => {
+                        root.change-category("logs");
+                    }
+
+                    IconLogs {
+                        size: Dimensions.icon-size-nav;
+                        tint: logs-item.icon-tint;
+                        filled: root.active-category == "logs";
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding-top: Dimensions.spacing-sm;
+            alignment: center;
+
+            settings-item := NavItem {
+                active: root.active-category == "settings";
+                tooltip: root.settings-label;
+                clicked => {
+                    root.change-category("settings");
+                }
+
+                IconSettings {
+                    size: Dimensions.icon-size-nav;
+                    tint: settings-item.icon-tint;
+                    filled: root.active-category == "settings";
+                }
+            }
+        }
+    }
+}

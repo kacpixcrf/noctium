@@ -1,0 +1,383 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { IconAdd } from "../icons/add.slint";
+import { IconDots } from "../icons/dots.slint";
+import { IconRocket } from "../icons/rocket.slint";
+import { IconSearch } from "../icons/search.slint";
+import { AppButton, ButtonSize, ButtonVariant } from "../controls/button.slint";
+import { FloatingMenu, MenuOption } from "../controls/floating_menu.slint";
+import { AppInput } from "../controls/input.slint";
+import { LaunchFooter, LaunchItem } from "../controls/launch_footer.slint";
+import { PopupBackdrop } from "../controls/popup_backdrop.slint";
+import { ScrollArea } from "../controls/scroll_area.slint";
+import { Separator } from "../controls/separator.slint";
+
+export struct LibraryProfileView {
+    id: string,
+    name: string,
+    version-label: string,
+    icon: image,
+    is-builtin: bool,
+    is-busy: bool,
+}
+
+export component LibraryScreen inherits Rectangle {
+    in property <[LibraryProfileView]> profiles: [];
+    in-out property <string> search-query;
+    in property <bool> profiles-load-failed: false;
+    in property <[LaunchItem]> active-launches: [];
+
+    callback search-changed(string);
+    callback retry-profiles();
+    callback open-create-profile();
+    callback launch-profile(string);
+    callback cancel-launch(string);
+    callback edit-profile(string);
+    callback repair-profile(string);
+    callback duplicate-profile(string);
+    callback open-profile-folder(string);
+    callback request-delete-profile(string);
+
+    property <string> open-menu-id: "";
+    property <bool> open-menu-deletable: false;
+    property <bool> list-can-scroll: false;
+    property <length> open-menu-anchor-y: Dimensions.length-none;
+    property <length> open-menu-anchor-width: Dimensions.length-none;
+    property <length> open-menu-anchor-height: Dimensions.control-height-xl;
+
+    private property <length> list-scrollbar-inset:
+        root.list-can-scroll ? Dimensions.scrollbar-size + Dimensions.spacing-xs : Dimensions.length-none;
+    private property <length> open-menu-anchor-x:
+        root.width - Dimensions.spacing-lg - root.list-scrollbar-inset - root.open-menu-anchor-width;
+    private property <length> menu-space-below:
+        root.height - (root.open-menu-anchor-y + root.open-menu-anchor-height) - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <length> menu-space-above:
+        root.open-menu-anchor-y - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <bool> menu-opens-upward:
+        root.menu-space-below < dots-menu.height && root.menu-space-above > root.menu-space-below;
+
+    private property <[MenuOption]> menu-items: root.open-menu-deletable ? [
+        { id: "edit", label: Strings.library-edit, detail: "", has-icon: false, active: false },
+        { id: "repair", label: Strings.library-repair, detail: "", has-icon: false, active: false },
+        { id: "duplicate", label: Strings.library-duplicate, detail: "", has-icon: false, active: false },
+        { id: "open-folder", label: Strings.library-open-folder, detail: "", has-icon: false, active: false },
+        { id: "delete", label: Strings.library-delete, detail: "", has-icon: false, active: false },
+    ] : [
+        { id: "edit", label: Strings.library-edit, detail: "", has-icon: false, active: false },
+        { id: "repair", label: Strings.library-repair, detail: "", has-icon: false, active: false },
+        { id: "duplicate", label: Strings.library-duplicate, detail: "", has-icon: false, active: false },
+        { id: "open-folder", label: Strings.library-open-folder, detail: "", has-icon: false, active: false },
+    ];
+
+    changed visible => {
+        if !self.visible {
+            root.open-menu-id = "";
+        }
+    }
+
+    background: Colors.bg-base;
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding-top: Dimensions.spacing-lg;
+            padding-left: Dimensions.spacing-lg;
+            padding-right: Dimensions.spacing-lg;
+            padding-bottom: Dimensions.spacing-sm;
+            spacing: Dimensions.spacing-sm;
+
+            HorizontalLayout {
+                spacing: Dimensions.spacing-xs;
+                alignment: stretch;
+
+                AppInput {
+                    horizontal-stretch: 1;
+                    height: Dimensions.control-height-xl;
+                    text: root.search-query;
+                    placeholder: Strings.library-version-search;
+                    show-search-icon: true;
+                    clearable: true;
+                    edited(value) => {
+                        root.search-changed(value);
+                    }
+                }
+
+                AppButton {
+                    variant: ButtonVariant.primary;
+                    size: ButtonSize.lg;
+                    clicked => {
+                        root.open-create-profile();
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        IconAdd {
+                            size: Dimensions.icon-size-md;
+                            tint: Colors.text-on-color;
+                        }
+                    }
+
+                    Text {
+                        text: Strings.library-new-profile;
+                        color: Colors.text-on-color;
+                        font-size: Typography.size-sm;
+                        font-weight: Typography.weight-semibold;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            if root.profiles-load-failed: VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                spacing: Dimensions.spacing-sm;
+
+                Text {
+                    text: Strings.library-profiles-load-error;
+                    font-size: Typography.size-sm;
+                    color: Colors.text-secondary;
+                    horizontal-alignment: center;
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+
+                    AppButton {
+                        text: Strings.common-retry;
+                        clicked => {
+                            root.retry-profiles();
+                        }
+                    }
+                }
+            }
+
+            if !root.profiles-load-failed && root.profiles.length == 0: VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                spacing: Dimensions.spacing-sm;
+
+                HorizontalLayout {
+                    alignment: center;
+
+                    IconSearch {
+                        size: Dimensions.icon-size-2xl;
+                        tint: Colors.text-secondary;
+                    }
+                }
+
+                Text {
+                    text: Strings.library-no-results-title;
+                    font-size: Typography.size-md;
+                    font-weight: Typography.weight-semibold;
+                    color: Colors.white;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: Strings.library-no-results-hint;
+                    font-size: Typography.size-sm;
+                    color: Colors.text-secondary;
+                    horizontal-alignment: center;
+                }
+
+                HorizontalLayout {
+                    padding-top: Dimensions.spacing-xs;
+                    alignment: center;
+
+                    AppButton {
+                        text: Strings.library-clear-search;
+                        clicked => {
+                            root.search-query = "";
+                            root.search-changed("");
+                        }
+                    }
+                }
+            }
+
+            if !root.profiles-load-failed && root.profiles.length > 0: list-scroll := ScrollArea {
+                vertical-stretch: 1;
+                content-height: list-content.preferred-height;
+                init => {
+                    root.list-can-scroll = self.can-scroll;
+                }
+                changed can-scroll => {
+                    root.list-can-scroll = self.can-scroll;
+                }
+                changed scroll-y => {
+                    root.open-menu-id = "";
+                }
+
+                list-content := VerticalLayout {
+                    width: list-scroll.width;
+                    padding-right: root.list-scrollbar-inset;
+
+                    for profile[index] in root.profiles: VerticalLayout {
+                        if index > 0: HorizontalLayout {
+                            padding-top: Dimensions.spacing-3xs;
+                            padding-bottom: Dimensions.spacing-3xs;
+
+                            Separator {}
+                        }
+
+                        HorizontalLayout {
+                            padding-top: Dimensions.spacing-2xs;
+                            padding-bottom: Dimensions.spacing-2xs;
+                            spacing: Dimensions.spacing-sm;
+                            alignment: stretch;
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                Image {
+                                    width: Dimensions.icon-size-xl;
+                                    height: Dimensions.icon-size-xl;
+                                    source: profile.icon;
+                                    image-fit: contain;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: Dimensions.spacing-3xs;
+
+                                Text {
+                                    text: profile.name;
+                                    font-size: Typography.size-sm;
+                                    font-weight: Typography.weight-semibold;
+                                    color: Colors.text-primary;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: profile.version-label;
+                                    font-size: Typography.size-sm;
+                                    color: Colors.text-secondary;
+                                    overflow: elide;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                AppButton {
+                                    variant: ButtonVariant.primary;
+                                    size: ButtonSize.lg;
+                                    enabled: !profile.is-busy;
+                                    clicked => {
+                                        root.launch-profile(profile.id);
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+
+                                        IconRocket {
+                                            size: Dimensions.icon-size-md;
+                                            tint: Colors.text-on-color;
+                                            filled: true;
+                                        }
+                                    }
+
+                                    Text {
+                                        text: Strings.library-launch;
+                                        color: Colors.text-on-color;
+                                        font-size: Typography.size-sm;
+                                        font-weight: Typography.weight-semibold;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+
+                                dots-btn := AppButton {
+                                    variant: ButtonVariant.light;
+                                    size: ButtonSize.lg;
+                                    square: true;
+                                    clicked => {
+                                        if root.open-menu-id == profile.id {
+                                            root.open-menu-id = "";
+                                        } else {
+                                            root.open-menu-id = profile.id;
+                                            root.open-menu-deletable = !profile.is-builtin;
+                                            root.open-menu-anchor-y = dots-btn.absolute-position.y - root.absolute-position.y;
+                                            root.open-menu-anchor-width = dots-btn.width;
+                                            root.open-menu-anchor-height = dots-btn.height;
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: center;
+
+                                        IconDots {
+                                            size: Dimensions.icon-size-md;
+                                            tint: Colors.text-on-color;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        LaunchFooter {
+            items: root.active-launches;
+            cancel-label: Strings.common-cancel;
+            cancel(id) => {
+                root.cancel-launch(id);
+            }
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: root.open-menu-id != "";
+        hole-x: root.open-menu-anchor-x;
+        hole-y: root.open-menu-anchor-y;
+        hole-width: root.open-menu-anchor-width;
+        hole-height: root.open-menu-anchor-height;
+        clicked => {
+            root.open-menu-id = "";
+        }
+    }
+
+    dots-menu := FloatingMenu {
+        items: root.menu-items;
+        open: root.open-menu-id != "";
+        x: parent.width - self.width - Dimensions.spacing-lg - root.list-scrollbar-inset;
+        y: root.menu-opens-upward
+            ? Math.max(root.open-menu-anchor-y - Dimensions.spacing-2xs - self.height, Dimensions.spacing-sm)
+            : Math.min(
+                root.open-menu-anchor-y + root.open-menu-anchor-height + Dimensions.spacing-2xs,
+                Math.max(root.height - self.height - Dimensions.spacing-sm, Dimensions.spacing-sm)
+            );
+        selected(action) => {
+            if action == "edit" {
+                root.edit-profile(root.open-menu-id);
+            } else if action == "repair" {
+                root.repair-profile(root.open-menu-id);
+            } else if action == "duplicate" {
+                root.duplicate-profile(root.open-menu-id);
+            } else if action == "open-folder" {
+                root.open-profile-folder(root.open-menu-id);
+            } else if action == "delete" {
+                root.request-delete-profile(root.open-menu-id);
+            }
+            root.open-menu-id = "";
+        }
+        dismissed => {
+            root.open-menu-id = "";
+        }
+    }
+}

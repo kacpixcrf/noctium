@@ -1,0 +1,180 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { AppButton, ButtonSize } from "button.slint";
+
+export component MemorySlider inherits VerticalLayout {
+    in property <int> minimum;
+    in property <int> maximum;
+    in property <int> recommended;
+    in property <int> step: 1;
+    in-out property <int> value;
+    in property <bool> is-auto: true;
+    in property <string> readout-text;
+    in property <string> auto-label;
+    in property <string> min-label;
+    in property <string> recommended-label;
+    in property <string> max-label;
+
+    callback changed(int);
+    callback reset-auto();
+
+    private property <int> span: Math.max(root.maximum - root.minimum, 1);
+    private property <int> clamped-recommended: Math.min(Math.max(root.recommended, root.minimum), root.maximum);
+    private property <int> effective-value: Math.min(Math.max(root.is-auto ? root.clamped-recommended : root.value, root.minimum), root.maximum);
+    private property <float> ratio: (root.effective-value - root.minimum) / root.span;
+    private property <float> brightness-step: Colors.hover-brightness - 1.0;
+
+    function apply-ratio(raw-ratio: float) {
+        if root.maximum <= root.minimum {
+            return;
+        }
+        let clamped = Math.min(Math.max(raw-ratio, 0.0), 1.0);
+        let safe-step = Math.max(root.step, 1);
+        let raw-value = root.minimum + clamped * root.span;
+        let snapped = Math.round((raw-value - root.minimum) / safe-step) * safe-step + root.minimum;
+        let next = Math.min(Math.max(snapped, root.minimum), root.maximum);
+        root.value = next;
+        root.changed(next);
+    }
+
+    spacing: Dimensions.spacing-2xs;
+
+    HorizontalLayout {
+        height: Dimensions.control-height-lg;
+        spacing: Dimensions.spacing-sm;
+        alignment: stretch;
+
+        slider-focus := FocusScope {
+            horizontal-stretch: 1;
+            height: Dimensions.control-height-lg;
+
+            key-pressed(event) => {
+                if event.text == Key.LeftArrow {
+                    let safe-step = Math.max(root.step, 1);
+                    let next = Math.max(root.effective-value - safe-step, root.minimum);
+                    root.value = next;
+                    root.changed(next);
+                    return accept;
+                }
+                if event.text == Key.RightArrow {
+                    let safe-step = Math.max(root.step, 1);
+                    let next = Math.min(root.effective-value + safe-step, root.maximum);
+                    root.value = next;
+                    root.changed(next);
+                    return accept;
+                }
+                return reject;
+            }
+
+            track-area := Rectangle {
+                width: parent.width;
+                height: Dimensions.icon-size-md;
+                y: (parent.height - self.height) / 2;
+
+                Rectangle {
+                    width: parent.width;
+                    height: Dimensions.indicator-size;
+                    y: (parent.height - self.height) / 2;
+                    background: Colors.bg-overlay;
+                    border-radius: Dimensions.border-radius-none;
+
+                    Rectangle {
+                        x: Dimensions.length-none;
+                        width: parent.width * root.ratio;
+                        height: parent.height;
+                        background: root.is-auto ? Colors.text-muted : Colors.green;
+                        border-radius: Dimensions.border-radius-none;
+                    }
+                }
+
+                thumb := Rectangle {
+                    private property <color> base-fill: root.is-auto ? Colors.bg-elevated : Colors.green;
+                    private property <color> base-border: root.is-auto ? Colors.text-muted : Colors.green-light;
+
+                    width: Dimensions.icon-size-md;
+                    height: Dimensions.icon-size-md;
+                    x: (parent.width - self.width) * root.ratio;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: Dimensions.border-radius-none;
+                    border-width: Dimensions.border-width-control;
+                    background: slider-touch.has-hover ? self.base-fill.brighter(root.brightness-step) : self.base-fill;
+                    border-color:
+                        slider-focus.has-focus ? Colors.white :
+                        slider-touch.pressed ? self.base-fill :
+                        slider-touch.has-hover ? self.base-border.brighter(root.brightness-step) :
+                        self.base-border;
+
+                    animate background, border-color {
+                        duration: Dimensions.duration-fast;
+                        easing: ease-out;
+                    }
+                }
+
+                slider-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                            slider-focus.focus();
+                            root.apply-ratio(self.mouse-x / Math.max(self.width, Dimensions.length-epsilon));
+                        }
+                    }
+                    moved => {
+                        if self.pressed {
+                            root.apply-ratio(self.mouse-x / Math.max(self.width, Dimensions.length-epsilon));
+                        }
+                    }
+                }
+            }
+        }
+
+        Text {
+            min-width: Dimensions.about-label-width;
+            text: root.readout-text;
+            font-size: Typography.size-sm;
+            font-weight: Typography.weight-semibold;
+            color: Colors.text-primary;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            AppButton {
+                text: root.auto-label;
+                size: ButtonSize.sm;
+                enabled: !root.is-auto;
+                clicked => {
+                    root.reset-auto();
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        Text {
+            text: root.min-label;
+            font-size: Typography.size-xs;
+            color: Colors.text-muted;
+            horizontal-alignment: left;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.recommended-label;
+            font-size: Typography.size-xs;
+            color: Colors.text-muted;
+            horizontal-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.max-label;
+            font-size: Typography.size-xs;
+            color: Colors.text-muted;
+            horizontal-alignment: right;
+            horizontal-stretch: 1;
+        }
+    }
+}

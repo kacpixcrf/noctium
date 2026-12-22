@@ -1,0 +1,64 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+
+export struct TabItem {
+    id: string,
+    label: string,
+}
+
+export component TabBar inherits HorizontalLayout {
+    in property <[TabItem]> tabs;
+    in-out property <string> active;
+
+    callback changed(string);
+
+    spacing: Dimensions.spacing-xs;
+    alignment: center;
+
+    for tab in root.tabs: Rectangle {
+        property <bool> is-active: tab.id == root.active;
+
+        height: Dimensions.control-height-lg;
+        width: label.preferred-width + Dimensions.spacing-md * 2;
+        background: transparent;
+
+        label := Text {
+            width: parent.width;
+            height: parent.height;
+            text: tab.label;
+            font-size: Typography.size-sm;
+            font-weight: Typography.weight-semibold;
+            color: parent.is-active || touch.has-hover ? Colors.white : Colors.text-secondary;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+
+            animate color {
+                duration: Dimensions.duration-fast;
+                easing: ease-out;
+            }
+        }
+
+        Rectangle {
+            y: parent.height - Dimensions.indicator-size;
+            height: Dimensions.indicator-size;
+            width: parent.is-active ? parent.width : Dimensions.length-none;
+            x: (parent.width - self.width) / 2;
+            background: Colors.white;
+            border-radius: Dimensions.border-radius-none;
+
+            animate width {
+                duration: Dimensions.duration-base;
+                easing: ease-out;
+            }
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.active = tab.id;
+                root.changed(tab.id);
+            }
+        }
+    }
+}

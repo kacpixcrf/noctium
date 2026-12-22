@@ -1,0 +1,25 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component IconSearch inherits Rectangle {
+    in property <length> size: Dimensions.icon-size-md;
+    in property <color> tint: Colors.text-primary;
+
+    width: root.size;
+    height: root.size;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint;
+        stroke: root.tint;
+        stroke-width: root.size * Dimensions.icon-stroke-ratio;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M229.66,218.34l-50.07-50.07a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.31ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z";
+    }
+}

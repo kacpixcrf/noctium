@@ -1,0 +1,209 @@
+{
+  "sidebar": {
+    "home": "Start",
+    "library": "Bibliothek",
+    "logs": "Protokolle",
+    "settings": "Einstellungen"
+  },
+  "home": {
+    "welcome": "Willkommen bei {appName}!",
+    "last_played": "Zuletzt gespielt {time}",
+    "played_just_now": "Gerade eben gespielt",
+    "never_played": "Noch nicht gespielt",
+    "loading_profiles": "Profile werden geladen...",
+    "select_error": "Profil konnte nicht ausgewählt werden"
+  },
+  "library": {
+    "new_profile": "Neues Profil",
+    "version_search": "Profile durchsuchen",
+    "launch_error": "Start fehlgeschlagen",
+    "no_account": "Füge ein Konto hinzu, bevor du das Spiel startest",
+    "minecraft": "Minecraft",
+    "latest_release": "Neueste Version",
+    "latest_snapshot": "Neuester Snapshot",
+    "launch": "Spielen",
+    "edit": "Bearbeiten",
+    "duplicate": "Duplizieren",
+    "repair": "Reparieren",
+    "repair_done": "Profil repariert",
+    "repair_done_subtitle": "Die Spieldateien wurden überprüft",
+    "repair_error": "Profil konnte nicht repariert werden",
+    "open_folder": "Ordner öffnen",
+    "delete": "Löschen",
+    "no_results_title": "Keine Profile passend zu „{query}“",
+    "no_results_hint": "Versuche einen anderen Namen oder eine andere Versionsnummer",
+    "clear_search": "Suche löschen",
+    "profiles_load_error": "Profile konnten nicht geladen werden",
+    "open_folder_error": "Profilordner konnte nicht geöffnet werden"
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "retry": "Erneut versuchen"
+  },
+  "settings": {
+    "tab_general": "Allgemein",
+    "tab_about": "Über",
+    "language_label": "Sprache",
+    "language_search": "Sprachen durchsuchen",
+    "languages_empty": "Keine passenden Sprachen",
+    "loading": "Einstellungen werden geladen...",
+    "language_name": "Deutsch (Deutschland)",
+    "save_error": "Einstellungen konnten nicht gespeichert werden",
+    "load_error": "Einstellungen konnten nicht geladen werden"
+  },
+  "about": {
+    "system": "System",
+    "version": "Version",
+    "released": "Veröffentlicht am {date}",
+    "built": "Erstellt am {date}",
+    "components": "Komponenten",
+    "slint": "Slint",
+    "onyxium": "Onyxium",
+    "source_code": "Quellcode",
+    "open_source_error": "Der Browser konnte nicht geöffnet werden",
+    "unknown": "Unbekannt",
+    "legal": "Rechtliches",
+    "copyright": "© {year} {author}",
+    "license": "Lizenz: {license}",
+    "disclaimer": "Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
+    "load_error": "App-Informationen konnten nicht geladen werden"
+  },
+  "validation": {
+    "name_required": "Der Profilname darf nicht leer sein",
+    "version_required": "Wähle eine Minecraft-Version",
+    "resolution_incomplete": "Gib Breite und Höhe ein oder lass beide Felder für Auto leer",
+    "resolution_min": "Die minimale Auflösung ist {width} × {height}",
+    "resolution_max": "Die maximale Auflösung ist {width} × {height}"
+  },
+  "edit_profile": {
+    "title": "Profil bearbeiten",
+    "name_label": "Name",
+    "resolution_label": "Auflösung",
+    "resolution_auto": "Auto",
+    "resolution_preset": "{width} × {height}",
+    "resolution_separator": "×",
+    "more_options": "Mehr Optionen",
+    "less_options": "Weniger Optionen",
+    "jvm_arguments_label": "JVM-Argumente",
+    "jvm_arguments_placeholder": "Standardargumente für diese Version",
+    "memory_label": "Arbeitsspeicher",
+    "memory_auto": "Auto",
+    "memory_value": "{value} MB",
+    "memory_recommended": "Empfohlen: {value} MB",
+    "saved": "Profil gespeichert",
+    "saved_subtitle": "{name} wurde aktualisiert",
+    "error": "Profil konnte nicht gespeichert werden"
+  },
+  "duplicate_profile": {
+    "done": "Profil dupliziert",
+    "done_subtitle": "{name} wurde erstellt",
+    "error": "Profil konnte nicht dupliziert werden"
+  },
+  "delete_profile": {
+    "message": "Dieses Profil löschen? Seine Welten, Mods und Einstellungen werden ebenfalls entfernt.",
+    "confirm": "Löschen",
+    "deleted": "Profil gelöscht",
+    "deleted_subtitle": "{name} wurde entfernt",
+    "error": "Profil konnte nicht gelöscht werden"
+  },
+  "create_profile": {
+    "name_label": "Profilname",
+    "name_placeholder": "Mein Profil",
+    "loader_label": "Loader",
+    "version_label": "Minecraft-Version",
+    "version_search": "Versionen durchsuchen",
+    "include_snapshots": "Snapshots anzeigen",
+    "versions_loading": "Versionen werden geladen...",
+    "versions_empty": "Keine passenden Versionen",
+    "versions_error": "Versionen konnten nicht geladen werden",
+    "create": "Erstellen",
+    "created": "Profil erstellt",
+    "created_subtitle": "{name} ist bereit zum Spielen",
+    "error": "Profil konnte nicht erstellt werden"
+  },
+  "profile_form": {
+    "loader_version_label": "Loader-Version",
+    "loader_version_latest": "Neueste",
+    "loader_version_search": "Loader-Versionen durchsuchen",
+    "loader_versions_loading": "Loader-Versionen werden geladen...",
+    "loader_versions_empty": "Keine passenden Loader-Versionen",
+    "loader_versions_error": "Loader-Versionen konnten nicht geladen werden"
+  },
+  "logs": {
+    "title": "Protokolle",
+    "empty_title": "Noch keine Protokolle",
+    "empty_hint": "Starte ein Profil, um die Ausgabe hier anzuzeigen"
+  },
+  "accounts": {
+    "add_account": "Konto hinzufügen",
+    "add_username": "Spielernamen hinzufügen",
+    "added": "Erfolgreich angemeldet",
+    "added_subtitle": "Du bist jetzt als {name} angemeldet",
+    "already_exists": "Konto existiert bereits",
+    "already_exists_subtitle": "Ein Konto mit diesem Namen ist bereits in deiner Liste",
+    "login_error_title": "Anmeldefehler",
+    "signed_out": "Abgemeldet",
+    "signed_out_subtitle": "Du hast dich von {name} abgemeldet",
+    "switched": "Konto gewechselt",
+    "switched_subtitle": "Du spielst jetzt als {name}",
+    "offline_login": "Anmelden",
+    "offline_nickname": "Spielername",
+    "offline_login_title": "Anmeldung",
+    "offline_sign_in": "Anmelden",
+    "offline_sign_in_subtitle": "um mit Minecraft fortzufahren.",
+    "offline_invalid_username": "Gib einen gültigen Spielernamen ein",
+    "load_error": "Konten konnten nicht geladen werden",
+    "click_to_login": "Zum Anmelden klicken",
+    "sign_out": "Abmelden",
+    "sign_out_confirm_message": "Von diesem Konto abmelden?",
+    "account_ready": "Bereit zum Spielen",
+    "account_sign_in_subtitle": "Melde dich an, um Minecraft zu spielen",
+    "logged_in_as": "Angemeldet als",
+    "sign_in": "Anmelden",
+    "callback_success_title": "Angemeldet",
+    "callback_success_subtitle": "Du kannst diesen Tab schließen und zu {appName} zurückkehren.",
+    "callback_error_title": "Anmeldung fehlgeschlagen",
+    "callback_error_subtitle": "Du kannst diesen Tab schließen und es in {appName} erneut versuchen.",
+    "callback_download": "Herunterladen"
+  },
+  "downloads": {
+    "done": "Fertig",
+    "done_subtitle": "Das Spiel wurde gestartet"
+  },
+  "updater": {
+    "downloading": "Update wird heruntergeladen...",
+    "downloading_size": "Update herunterladen {current} / {total} {unit}",
+    "installing": "Wird installiert..."
+  },
+  "launch": {
+    "stage": {
+      "preparing": "Wird vorbereitet...",
+      "repairing": "Wird repariert...",
+      "authenticating": "Wird authentifiziert...",
+      "java_extract": "Wird entpackt...",
+      "loader_install": "Loader wird installiert...",
+      "starting": "Wird abgeschlossen..."
+    },
+    "downloading": "Wird heruntergeladen...",
+    "downloading_percent": "Herunterladen {value}%",
+    "downloading_size": "Herunterladen {current} / {total} {unit}"
+  },
+  "errors": {
+    "network": "Keine Internetverbindung, prüfe dein Netzwerk und versuche es erneut",
+    "not_found": "Das angeforderte Element wurde nicht gefunden",
+    "invalid_input": "Einige der eingegebenen Daten sind ungültig",
+    "auth_failed": "Anmeldung beim Microsoft-Konto fehlgeschlagen, bitte melde dich erneut an",
+    "game_not_owned": "Dieses Microsoft-Konto besitzt Minecraft nicht",
+    "profile_required": "Dieses Konto besitzt Minecraft, hat aber noch kein Profil, wähle zuerst einen Spielernamen auf minecraft.net",
+    "xbox_account_required": "Dieses Microsoft-Konto hat noch kein Xbox-Profil, melde dich einmal auf xbox.com an, um eines zu erstellen",
+    "account_restricted": "Xbox Live blockiert die Anmeldung für dieses Konto, prüfe die Alters- oder Familieneinstellungen",
+    "login_cancelled": "Die Anmeldung wurde abgebrochen",
+    "cancelled": "Vorgang wurde abgebrochen",
+    "storage": "Launcher-Dateien konnten nicht gelesen oder geschrieben werden",
+    "install_failed": "Die Spieldateien konnten nicht installiert werden, versuche es erneut",
+    "launch_failed": "Das Spiel konnte nicht gestartet werden",
+    "unsupported": "Diese Option wird nicht unterstützt",
+    "unknown": "Etwas ist schiefgelaufen, bitte versuche es erneut"
+  }
+}

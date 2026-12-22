@@ -1,0 +1,418 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { IconCheck } from "../icons/check.slint";
+import { IconChevron } from "../icons/chevron.slint";
+import { AppButton, ButtonSize } from "button.slint";
+import { ScrollArea } from "scroll_area.slint";
+
+export struct SelectOption {
+    value: string,
+    label: string,
+}
+
+export enum SelectStatus {
+    ready,
+    loading,
+    error,
+}
+
+export component SearchSelectDropdown inherits Rectangle {
+    in property <[SelectOption]> options;
+    in property <string> selected;
+    in property <string> empty-text;
+    in property <bool> open: false;
+    in-out property <int> highlighted-index: 0;
+    in property <int> highlight-scroll-token: 0;
+    in property <length> anchor-x: Dimensions.length-none;
+    in property <length> anchor-y: Dimensions.length-none;
+    in property <length> anchor-width: Dimensions.length-none;
+    in property <length> anchor-height: Dimensions.control-height-lg;
+    in property <length> viewport-height: Dimensions.window-height;
+
+    callback select(string);
+    callback suppress-blur-changed(bool);
+    callback restore-focus();
+
+    private property <length> raw-height:
+        root.options.length > 0
+            ? Math.min(root.options.length * Dimensions.control-height-md, Dimensions.dropdown-max-height)
+            : Dimensions.control-height-lg;
+    private property <length> space-below:
+        root.viewport-height - (root.anchor-y + root.anchor-height) - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <length> space-above:
+        root.anchor-y - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <bool> opens-upward:
+        root.space-below < root.raw-height && root.space-above > root.space-below;
+    private property <length> available-height:
+        Math.max(root.opens-upward ? root.space-above : root.space-below, Dimensions.control-height-md);
+    private property <length> resolved-height:
+        Math.min(root.raw-height, root.available-height);
+
+    x: root.anchor-x;
+    y: root.opens-upward
+        ? Math.max(root.anchor-y - Dimensions.spacing-2xs - root.resolved-height, Dimensions.spacing-sm)
+        : root.anchor-y + root.anchor-height + Dimensions.spacing-2xs;
+    width: root.anchor-width;
+    height: root.resolved-height;
+    background: Colors.bg-elevated;
+    border-radius: Dimensions.border-radius-none;
+    drop-shadow-offset-x: Dimensions.length-none;
+    drop-shadow-offset-y: Dimensions.spacing-2xs;
+    drop-shadow-blur: Dimensions.spacing-md;
+    drop-shadow-color: Colors.backdrop-overlay;
+    clip: true;
+    opacity: root.open ? 1.0 : 0.0;
+    visible: root.open || self.opacity > 0.0;
+
+    animate opacity {
+        duration: Dimensions.duration-fast;
+        easing: ease-out;
+    }
+
+    changed open => {
+        if self.open && self.options.length > 0 {
+            options-scroll.scroll-item-into-view(Dimensions.length-none, Dimensions.control-height-md);
+        }
+    }
+
+    changed highlight-scroll-token => {
+        if root.open && root.options.length > 0 && root.highlighted-index >= 0 && root.highlighted-index < root.options.length {
+            options-scroll.scroll-item-into-view(root.highlighted-index * Dimensions.control-height-md, Dimensions.control-height-md);
+        }
+    }
+
+    TouchArea {
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                root.suppress-blur-changed(true);
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                root.suppress-blur-changed(false);
+            }
+        }
+        clicked => {
+            root.suppress-blur-changed(false);
+            root.restore-focus();
+        }
+    }
+
+    if root.options.length == 0: Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.empty-text;
+        color: Colors.text-secondary;
+        font-size: Typography.size-sm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    options-scroll := ScrollArea {
+        visible: root.options.length > 0;
+        width: parent.width;
+        height: parent.height;
+        content-height: root.options.length * Dimensions.control-height-md;
+        scrollbar-active-changed(active) => {
+            root.suppress-blur-changed(active);
+            if !active {
+                root.restore-focus();
+            }
+        }
+
+        VerticalLayout {
+            for option[index] in root.options: opt-row := Rectangle {
+                property <bool> is-selected: option.value == root.selected;
+                property <bool> is-highlighted: index == root.highlighted-index;
+
+                height: Dimensions.control-height-md;
+                background:
+                    self.is-selected ? Colors.green-dim :
+                    self.is-highlighted || opt-touch.has-hover ? Colors.bg-overlay :
+                    transparent;
+
+                animate background {
+                    duration: Dimensions.duration-fast;
+                    easing: ease-out;
+                }
+
+                HorizontalLayout {
+                    padding-left: Dimensions.spacing-sm;
+                    padding-right: options-scroll.can-scroll
+                        ? Dimensions.spacing-sm + Dimensions.scrollbar-size
+                        : Dimensions.spacing-sm;
+                    spacing: Dimensions.spacing-xs;
+                    alignment: stretch;
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: option.label;
+                        font-size: Typography.size-sm;
+                        color: opt-row.is-selected ? Colors.green : Colors.text-primary;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if opt-row.is-selected: VerticalLayout {
+                        alignment: center;
+
+                        IconCheck {
+                            size: Dimensions.icon-size-md;
+                            tint: Colors.green;
+                        }
+                    }
+                }
+
+                opt-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down {
+                            root.suppress-blur-changed(true);
+                        } else if event.kind == PointerEventKind.cancel {
+                            root.suppress-blur-changed(false);
+                        }
+                    }
+                    moved => {
+                        root.highlighted-index = index;
+                    }
+                    clicked => {
+                        root.suppress-blur-changed(false);
+                        root.select(option.value);
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SearchSelect inherits Rectangle {
+    in property <[SelectOption]> options;
+    in property <string> selected;
+    in property <string> selected-label;
+    in property <string> search-placeholder;
+    in property <string> loading-text;
+    in property <string> error-text;
+    in property <string> retry-label;
+    in property <SelectStatus> status: SelectStatus.ready;
+    in-out property <bool> open: false;
+    in-out property <string> query;
+    in-out property <int> highlighted-index: 0;
+
+    out property <int> highlight-scroll-token: 0;
+    out property <length> field-abs-x: field.absolute-position.x;
+    out property <length> field-abs-y: field.absolute-position.y;
+    out property <length> field-width: field.width;
+    out property <length> field-height: field.height;
+
+    callback select(string);
+    callback query-changed(string);
+    callback retry();
+
+    private property <bool> is-ready: root.status == SelectStatus.ready;
+    private property <bool> suppress-blur-close: false;
+    private property <string> input-text;
+    private property <string> current-placeholder:
+        root.status == SelectStatus.loading ? root.loading-text :
+        root.status == SelectStatus.error ? root.error-text :
+        root.search-placeholder;
+
+    function sync-display() {
+        if !root.open {
+            root.input-text = root.selected-label;
+        }
+    }
+
+    function close-dropdown() {
+        if !root.open {
+            return;
+        }
+        root.open = false;
+        root.query = "";
+        root.input-text = root.selected-label;
+        root.query-changed("");
+    }
+
+    function open-dropdown() {
+        if root.open || !root.is-ready {
+            return;
+        }
+        root.query = "";
+        root.input-text = "";
+        root.highlighted-index = 0;
+        root.open = true;
+        root.query-changed("");
+    }
+
+    public function choose(value: string) {
+        root.select(value);
+        root.close-dropdown();
+        input.clear-focus();
+    }
+
+    public function dismiss() {
+        root.suppress-blur-close = false;
+        root.close-dropdown();
+        input.clear-focus();
+    }
+
+    public function set-suppress-blur(value: bool) {
+        root.suppress-blur-close = value;
+    }
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    init => {
+        root.sync-display();
+    }
+
+    changed selected-label => {
+        root.sync-display();
+    }
+
+    changed open => {
+        if !self.open {
+            root.input-text = root.selected-label;
+        }
+    }
+
+    height: Dimensions.control-height-lg;
+    background: transparent;
+
+    field := Rectangle {
+        width: parent.width;
+        height: Dimensions.control-height-lg;
+        background: Colors.bg-surface;
+        border-radius: Dimensions.border-radius-none;
+        border-width: Dimensions.border-width-control;
+        border-color:
+            !root.is-ready ? Colors.bg-overlay :
+            root.open || input.has-focus ? Colors.white :
+            field-touch.has-hover ? Colors.green-light :
+            Colors.green;
+
+        animate border-color {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+
+        field-touch := TouchArea {
+            enabled: root.is-ready;
+            mouse-cursor: root.is-ready ? MouseCursor.text : MouseCursor.default;
+            clicked => {
+                input.focus();
+                root.open-dropdown();
+            }
+        }
+
+        HorizontalLayout {
+            padding-left: Dimensions.spacing-sm;
+            padding-right: Dimensions.spacing-xs;
+            spacing: Dimensions.spacing-xs;
+            alignment: stretch;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+
+                if root.input-text == "" && root.current-placeholder != "": Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: root.current-placeholder;
+                    color: Colors.text-muted;
+                    font-size: Typography.size-sm;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                input := TextInput {
+                    width: parent.width;
+                    height: parent.height;
+                    enabled: root.is-ready;
+                    single-line: true;
+                    vertical-alignment: center;
+                    text <=> root.input-text;
+                    color: root.is-ready ? Colors.text-primary : Colors.text-muted;
+                    font-size: Typography.size-sm;
+                    selection-background-color: Colors.green-dim;
+                    selection-foreground-color: Colors.white;
+                    changed has-focus => {
+                        if self.has-focus {
+                            root.open-dropdown();
+                        } else if !root.suppress-blur-close {
+                            root.close-dropdown();
+                        }
+                    }
+                    edited => {
+                        if !root.open {
+                            root.open = true;
+                        }
+                        root.query = self.text;
+                        root.highlighted-index = 0;
+                        root.query-changed(self.text);
+                    }
+                    key-pressed(event) => {
+                        if !root.open {
+                            if event.text == Key.DownArrow || event.text == Key.UpArrow || event.text == Key.Return {
+                                root.open-dropdown();
+                                return accept;
+                            }
+                            return reject;
+                        }
+                        if event.text == Key.DownArrow {
+                            if root.options.length > 0 {
+                                root.highlighted-index = Math.min(root.highlighted-index + 1, root.options.length - 1);
+                                root.highlight-scroll-token += 1;
+                            }
+                            return accept;
+                        }
+                        if event.text == Key.UpArrow {
+                            if root.options.length > 0 {
+                                root.highlighted-index = Math.max(root.highlighted-index - 1, 0);
+                                root.highlight-scroll-token += 1;
+                            }
+                            return accept;
+                        }
+                        if event.text == Key.Return {
+                            if root.options.length > 0 && root.highlighted-index >= 0 && root.highlighted-index < root.options.length {
+                                root.choose(root.options[root.highlighted-index].value);
+                            }
+                            return accept;
+                        }
+                        if event.text == Key.Escape {
+                            root.dismiss();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+            }
+
+            if root.status == SelectStatus.error: VerticalLayout {
+                alignment: center;
+
+                AppButton {
+                    text: root.retry-label;
+                    size: ButtonSize.sm;
+                    clicked => {
+                        root.retry();
+                    }
+                }
+            }
+
+            if root.status != SelectStatus.error: VerticalLayout {
+                alignment: center;
+
+                IconChevron {
+                    size: Dimensions.icon-size-sm;
+                    tint: Colors.white;
+                    transform-rotation: root.open ? Dimensions.rotation-flipped : Dimensions.rotation-none;
+
+                    animate transform-rotation {
+                        duration: Dimensions.duration-fast;
+                        easing: ease-out;
+                    }
+                }
+            }
+        }
+    }
+}

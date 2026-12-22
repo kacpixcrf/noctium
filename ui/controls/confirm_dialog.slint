@@ -1,0 +1,124 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { IconClose } from "../icons/close.slint";
+import { AppButton, ButtonVariant } from "button.slint";
+
+export component ConfirmDialog inherits Rectangle {
+    in property <bool> open: false;
+    in property <string> message;
+    in property <string> detail;
+    in property <string> cancel-label;
+    in property <string> confirm-label;
+    in property <bool> busy: false;
+
+    callback close();
+    callback confirm();
+
+    background: Colors.backdrop-overlay;
+
+    changed open => {
+        if self.open {
+            dialog-focus.focus();
+        }
+    }
+
+    dialog-focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            return reject;
+        }
+
+        TouchArea {
+            clicked => {
+                root.close();
+            }
+        }
+
+        dialog := Rectangle {
+            width: Dimensions.dialog-width;
+            height: content.preferred-height;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Colors.bg-surface;
+            border-radius: Dimensions.border-radius-none;
+            border-width: Dimensions.border-width-control;
+            border-color: Colors.bg-elevated;
+
+            TouchArea {}
+
+            close-button := Rectangle {
+                x: parent.width - self.width - Dimensions.spacing-sm;
+                y: Dimensions.spacing-sm;
+                width: Dimensions.control-height-sm;
+                height: Dimensions.control-height-sm;
+
+                IconClose {
+                    size: Dimensions.icon-size-md;
+                    tint: close-touch.has-hover ? Colors.text-primary : Colors.text-secondary;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+
+                close-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.close();
+                    }
+                }
+            }
+
+            content := VerticalLayout {
+                padding-top: Dimensions.spacing-xl;
+                padding-bottom: Dimensions.spacing-lg;
+                padding-left: Dimensions.spacing-lg;
+                padding-right: Dimensions.spacing-lg;
+                spacing: Dimensions.spacing-md;
+                alignment: center;
+
+                Text {
+                    text: root.message;
+                    font-size: Typography.size-sm;
+                    font-weight: Typography.weight-semibold;
+                    color: Colors.text-primary;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                if root.detail != "": Text {
+                    text: root.detail;
+                    font-size: Typography.size-sm;
+                    color: Colors.text-secondary;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    padding-top: Dimensions.spacing-xs;
+                    spacing: Dimensions.spacing-sm;
+                    alignment: center;
+
+                    AppButton {
+                        text: root.cancel-label;
+                        variant: ButtonVariant.neutral;
+                        clicked => {
+                            root.close();
+                        }
+                    }
+
+                    AppButton {
+                        text: root.confirm-label;
+                        variant: ButtonVariant.danger;
+                        enabled: !root.busy;
+                        clicked => {
+                            root.confirm();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

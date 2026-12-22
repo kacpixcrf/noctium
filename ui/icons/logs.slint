@@ -1,0 +1,54 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component IconLogs inherits Rectangle {
+    in property <length> size: Dimensions.icon-size-nav;
+    in property <color> tint: Colors.text-primary;
+    in property <bool> filled: false;
+
+    width: root.size;
+    height: root.size;
+
+    if root.filled: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint;
+        fill-rule: evenodd;
+        stroke: root.tint;
+        stroke-width: root.size * Dimensions.icon-stroke-ratio;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M48,34A14,14,0,0,0,34,48V208a14,14,0,0,0,14,14H72V34ZM88,34V222H208a14,14,0,0,0,14-14V48a14,14,0,0,0-14-14Zm88,119H112a9,9,0,0,1,0-18h64a9,9,0,0,1,0,18Zm0-32H112a9,9,0,0,1,0-18h64a9,9,0,0,1,0,18Z";
+    }
+
+    if !root.filled: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint.with-alpha(Colors.icon-duotone-opacity);
+        commands: "M80,216H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H80Z";
+    }
+
+    if !root.filled: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint;
+        fill-rule: evenodd;
+        stroke: root.tint;
+        stroke-width: root.size * Dimensions.icon-stroke-ratio;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: "M208,34H48A14,14,0,0,0,34,48V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V48A14,14,0,0,0,208,34ZM46,46H74V210H46ZM210,210H86V46H210ZM176,106H112a6,6,0,0,0,0,12h64a6,6,0,0,0,0-12Zm0,32H112a6,6,0,0,0,0,12h64a6,6,0,0,0,0-12Z";
+    }
+}

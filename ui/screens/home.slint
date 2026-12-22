@@ -1,0 +1,623 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { Strings } from "../strings.slint";
+import { IconChevron } from "../icons/chevron.slint";
+import { IconRocket } from "../icons/rocket.slint";
+import { AppButton, ButtonSize, ButtonVariant } from "../controls/button.slint";
+import { FloatingMenu, MenuOption } from "../controls/floating_menu.slint";
+import { LaunchFooter, LaunchItem } from "../controls/launch_footer.slint";
+import { PopupBackdrop } from "../controls/popup_backdrop.slint";
+import { ScrollArea } from "../controls/scroll_area.slint";
+import { Separator } from "../controls/separator.slint";
+
+export struct HomeProfileView {
+    id: string,
+    name: string,
+    icon: image,
+    is-busy: bool,
+}
+
+export struct HomeAccountView {
+    username: string,
+    active: bool,
+    avatar: image,
+}
+
+export component HomeScreen inherits Rectangle {
+    in property <bool> has-selected-profile: false;
+    in property <HomeProfileView> selected-profile;
+    in property <string> selected-profile-last-played;
+    in property <bool> profiles-load-failed: false;
+    in property <[MenuOption]> picker-profiles: [];
+    in property <[HomeAccountView]> accounts: [];
+    in property <bool> has-active-account: false;
+    in property <string> active-username;
+    in property <image> active-avatar;
+    in property <image> default-head;
+    in property <[LaunchItem]> active-launches: [];
+
+    callback retry-profiles();
+    callback select-profile(string);
+    callback launch-profile(string);
+    callback cancel-launch(string);
+    callback select-account(string);
+    callback request-sign-out(string);
+    callback start-microsoft-login();
+    callback open-offline-login();
+
+    property <bool> profile-menu-open: false;
+    property <bool> account-menu-open: false;
+    property <length> profile-anchor-width: Dimensions.length-none;
+    property <length> profile-anchor-height: Dimensions.control-height-xl;
+
+    private property <length> profile-anchor-x:
+        root.width - Dimensions.spacing-lg - root.profile-anchor-width;
+    private property <length> profile-anchor-y:
+        quick-play-bar.absolute-position.y - root.absolute-position.y
+        + (quick-play-bar.height - root.profile-anchor-height) / 2;
+    private property <length> profile-space-below:
+        root.height - (root.profile-anchor-y + root.profile-anchor-height) - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <length> profile-space-above:
+        root.profile-anchor-y - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <bool> profile-menu-opens-upward:
+        root.profile-space-below < profile-menu.height && root.profile-space-above > root.profile-space-below;
+
+    private property <length> account-trigger-x: account-trigger.absolute-position.x - root.absolute-position.x;
+    private property <length> account-trigger-y: account-trigger.absolute-position.y - root.absolute-position.y;
+    private property <length> account-space-below:
+        root.height - (root.account-trigger-y + account-trigger.height) - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <length> account-space-above:
+        root.account-trigger-y - Dimensions.spacing-2xs - Dimensions.spacing-sm;
+    private property <bool> account-menu-opens-upward:
+        root.account-space-below < account-menu.height && root.account-space-above > root.account-space-below;
+
+    changed visible => {
+        if !self.visible {
+            root.profile-menu-open = false;
+            root.account-menu-open = false;
+        }
+    }
+
+    changed account-menu-open => {
+        if self.account-menu-open {
+            account-menu-focus.focus();
+        }
+    }
+
+    background: Colors.bg-base;
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding-top: Dimensions.spacing-lg;
+            padding-bottom: Dimensions.spacing-lg;
+            spacing: Dimensions.spacing-lg;
+            alignment: start;
+
+            HorizontalLayout {
+                padding-left: Dimensions.spacing-lg;
+                padding-right: Dimensions.spacing-lg;
+
+                Text {
+                    text: Strings.home-welcome;
+                    font-size: Typography.size-xl;
+                    font-weight: Typography.weight-semibold;
+                    color: Colors.text-primary;
+                }
+            }
+
+            quick-play-bar := Rectangle {
+                height: Dimensions.quick-play-height;
+                background: Colors.bg-elevated;
+
+                HorizontalLayout {
+                    padding-top: Dimensions.spacing-md;
+                    padding-bottom: Dimensions.spacing-md;
+                    padding-left: Dimensions.spacing-lg;
+                    padding-right: Dimensions.spacing-lg;
+                    spacing: Dimensions.spacing-md;
+                    alignment: stretch;
+
+                    if root.has-selected-profile: VerticalLayout {
+                        alignment: center;
+
+                        Image {
+                            width: Dimensions.icon-size-2xl;
+                            height: Dimensions.icon-size-2xl;
+                            source: root.selected-profile.icon;
+                            image-fit: contain;
+                        }
+                    }
+
+                    if root.has-selected-profile: VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: Dimensions.spacing-2xs;
+
+                        Text {
+                            text: root.selected-profile.name;
+                            font-size: Typography.size-md;
+                            font-weight: Typography.weight-semibold;
+                            color: Colors.text-primary;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: root.selected-profile-last-played;
+                            font-size: Typography.size-sm;
+                            color: Colors.text-secondary;
+                            overflow: elide;
+                        }
+                    }
+
+                    if root.has-selected-profile: VerticalLayout {
+                        alignment: center;
+
+                        profile-trigger := HorizontalLayout {
+                            spacing: Dimensions.spacing-3xs;
+
+                            AppButton {
+                                variant: ButtonVariant.primary;
+                                size: ButtonSize.lg;
+                                enabled: !root.selected-profile.is-busy;
+                                clicked => {
+                                    root.launch-profile(root.selected-profile.id);
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    IconRocket {
+                                        size: Dimensions.icon-size-md;
+                                        tint: Colors.text-on-color;
+                                        filled: true;
+                                    }
+                                }
+
+                                Text {
+                                    text: Strings.library-launch;
+                                    color: Colors.text-on-color;
+                                    font-size: Typography.size-sm;
+                                    font-weight: Typography.weight-semibold;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            AppButton {
+                                variant: ButtonVariant.primary;
+                                size: ButtonSize.lg;
+                                square: true;
+                                clicked => {
+                                    root.account-menu-open = false;
+                                    root.profile-anchor-width = profile-trigger.width;
+                                    root.profile-anchor-height = profile-trigger.height;
+                                    root.profile-menu-open = !root.profile-menu-open;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    IconChevron {
+                                        size: Dimensions.icon-size-md;
+                                        tint: Colors.text-on-color;
+                                        transform-rotation: root.profile-menu-open ? Dimensions.rotation-flipped : Dimensions.rotation-none;
+
+                                        animate transform-rotation {
+                                            duration: Dimensions.duration-fast;
+                                            easing: ease-out;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if !root.has-selected-profile && root.profiles-load-failed: Text {
+                        horizontal-stretch: 1;
+                        text: Strings.library-profiles-load-error;
+                        font-size: Typography.size-sm;
+                        color: Colors.text-secondary;
+                        vertical-alignment: center;
+                    }
+
+                    if !root.has-selected-profile && root.profiles-load-failed: VerticalLayout {
+                        alignment: center;
+
+                        AppButton {
+                            text: Strings.common-retry;
+                            clicked => {
+                                root.retry-profiles();
+                            }
+                        }
+                    }
+
+                    if !root.has-selected-profile && !root.profiles-load-failed: Text {
+                        horizontal-stretch: 1;
+                        text: Strings.home-loading-profiles;
+                        font-size: Typography.size-sm;
+                        color: Colors.text-secondary;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            account-bar := Rectangle {
+                height: Dimensions.quick-play-height;
+                background: Colors.bg-elevated;
+
+                HorizontalLayout {
+                    padding-top: Dimensions.spacing-md;
+                    padding-bottom: Dimensions.spacing-md;
+                    padding-left: Dimensions.spacing-lg;
+                    padding-right: Dimensions.spacing-lg;
+                    spacing: Dimensions.spacing-md;
+                    alignment: stretch;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        Image {
+                            width: Dimensions.icon-size-2xl;
+                            height: Dimensions.icon-size-2xl;
+                            source: root.has-active-account ? root.active-avatar : root.default-head;
+                            image-rendering: pixelated;
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: Dimensions.spacing-2xs;
+
+                        Text {
+                            text: root.has-active-account
+                                ? Strings.accounts-logged-in-as + " " + root.active-username
+                                : Strings.accounts-sign-in;
+                            font-size: Typography.size-md;
+                            font-weight: Typography.weight-semibold;
+                            color: Colors.text-primary;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: root.has-active-account
+                                ? Strings.accounts-account-ready
+                                : Strings.accounts-account-sign-in-subtitle;
+                            font-size: Typography.size-sm;
+                            color: Colors.text-secondary;
+                            overflow: elide;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        account-trigger := HorizontalLayout {
+                            spacing: Dimensions.spacing-3xs;
+
+                            if root.has-active-account: AppButton {
+                                variant: ButtonVariant.light;
+                                size: ButtonSize.lg;
+                                clicked => {
+                                    root.request-sign-out(root.active-username);
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    Image {
+                                        width: Dimensions.icon-size-md;
+                                        height: Dimensions.icon-size-md;
+                                        source: root.active-avatar;
+                                        image-rendering: pixelated;
+                                    }
+                                }
+
+                                Text {
+                                    text: root.active-username;
+                                    color: Colors.text-on-color;
+                                    font-size: Typography.size-sm;
+                                    font-weight: Typography.weight-semibold;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            if !root.has-active-account: AppButton {
+                                text: Strings.accounts-click-to-login;
+                                variant: ButtonVariant.light;
+                                size: ButtonSize.lg;
+                                clicked => {
+                                    root.profile-menu-open = false;
+                                    root.account-menu-open = !root.account-menu-open;
+                                }
+                            }
+
+                            AppButton {
+                                variant: ButtonVariant.light;
+                                size: ButtonSize.lg;
+                                square: true;
+                                clicked => {
+                                    root.profile-menu-open = false;
+                                    root.account-menu-open = !root.account-menu-open;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    IconChevron {
+                                        size: Dimensions.icon-size-md;
+                                        tint: Colors.text-on-color;
+                                        transform-rotation: root.account-menu-open ? Dimensions.rotation-flipped : Dimensions.rotation-none;
+
+                                        animate transform-rotation {
+                                            duration: Dimensions.duration-fast;
+                                            easing: ease-out;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        LaunchFooter {
+            items: root.active-launches;
+            cancel-label: Strings.common-cancel;
+            cancel(id) => {
+                root.cancel-launch(id);
+            }
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: root.profile-menu-open;
+        hole-x: root.profile-anchor-x;
+        hole-y: root.profile-anchor-y;
+        hole-width: root.profile-anchor-width;
+        hole-height: root.profile-anchor-height;
+        clicked => {
+            root.profile-menu-open = false;
+        }
+    }
+
+    PopupBackdrop {
+        width: parent.width;
+        height: parent.height;
+        active: root.account-menu-open;
+        hole-x: root.account-trigger-x;
+        hole-y: root.account-trigger-y;
+        hole-width: account-trigger.width;
+        hole-height: account-trigger.height;
+        clicked => {
+            root.account-menu-open = false;
+        }
+    }
+
+    profile-menu := FloatingMenu {
+        items: root.picker-profiles;
+        open: root.profile-menu-open;
+        x: parent.width - self.width - Dimensions.spacing-lg;
+        y: root.profile-menu-opens-upward
+            ? Math.max(root.profile-anchor-y - Dimensions.spacing-2xs - self.height, Dimensions.spacing-sm)
+            : Math.min(
+                root.profile-anchor-y + root.profile-anchor-height + Dimensions.spacing-2xs,
+                Math.max(root.height - self.height - Dimensions.spacing-sm, Dimensions.spacing-sm)
+            );
+        selected(id) => {
+            root.profile-menu-open = false;
+            root.select-profile(id);
+        }
+        dismissed => {
+            root.profile-menu-open = false;
+        }
+    }
+
+    account-menu := Rectangle {
+        width: Math.max(account-menu-content.preferred-width, Dimensions.menu-min-width);
+        height: account-menu-content.preferred-height;
+        x: parent.width - self.width - Dimensions.spacing-lg;
+        y: root.account-menu-opens-upward
+            ? Math.max(root.account-trigger-y - Dimensions.spacing-2xs - self.height, Dimensions.spacing-sm)
+            : Math.min(
+                root.account-trigger-y + account-trigger.height + Dimensions.spacing-2xs,
+                Math.max(root.height - self.height - Dimensions.spacing-sm, Dimensions.spacing-sm)
+            );
+        background: Colors.bg-elevated;
+        border-radius: Dimensions.border-radius-none;
+        drop-shadow-offset-x: Dimensions.length-none;
+        drop-shadow-offset-y: Dimensions.spacing-2xs;
+        drop-shadow-blur: Dimensions.spacing-md;
+        drop-shadow-color: Colors.backdrop-overlay;
+        clip: true;
+        opacity: root.account-menu-open ? 1.0 : 0.0;
+        visible: root.account-menu-open || self.opacity > 0.0;
+
+        animate opacity {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+
+        account-menu-focus := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.account-menu-open = false;
+                    return accept;
+                }
+                return reject;
+            }
+
+            account-menu-content := VerticalLayout {
+                padding-top: Dimensions.spacing-2xs;
+                padding-bottom: Dimensions.spacing-2xs;
+
+                if root.accounts.length > 0: Rectangle {
+                    height: root.accounts.length * Dimensions.control-height-md <= Dimensions.dropdown-max-height
+                        ? root.accounts.length * Dimensions.control-height-md
+                        : Dimensions.dropdown-max-height;
+                    clip: true;
+
+                    ScrollArea {
+                        width: parent.width;
+                        height: parent.height;
+                        content-height: root.accounts.length * Dimensions.control-height-md;
+
+                        VerticalLayout {
+                            for account in root.accounts: Rectangle {
+                                height: Dimensions.control-height-md;
+                                background: a-touch.has-hover ? Colors.bg-overlay : transparent;
+
+                                animate background {
+                                    duration: Dimensions.duration-fast;
+                                    easing: ease-out;
+                                }
+
+                                HorizontalLayout {
+                                    padding-left: Dimensions.spacing-md;
+                                    padding-right: Dimensions.spacing-md;
+                                    spacing: Dimensions.spacing-xs;
+
+                                    VerticalLayout {
+                                        alignment: center;
+
+                                        Image {
+                                            width: Dimensions.icon-size-md;
+                                            height: Dimensions.icon-size-md;
+                                            source: account.avatar;
+                                            image-rendering: pixelated;
+                                        }
+                                    }
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: account.username;
+                                        font-size: Typography.size-sm;
+                                        font-weight: Typography.weight-medium;
+                                        color: account.active ? Colors.green : Colors.text-primary;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+
+                                a-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.account-menu-open = false;
+                                        root.select-account(account.username);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if root.accounts.length > 0: HorizontalLayout {
+                    padding-top: Dimensions.spacing-3xs;
+                    padding-bottom: Dimensions.spacing-3xs;
+
+                    Separator {}
+                }
+
+                if root.has-active-account: Rectangle {
+                    height: Dimensions.control-height-md;
+                    background: out-touch.has-hover ? Colors.bg-overlay : transparent;
+
+                    animate background {
+                        duration: Dimensions.duration-fast;
+                        easing: ease-out;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: Dimensions.spacing-md;
+                        padding-right: Dimensions.spacing-md;
+
+                        Text {
+                            text: Strings.accounts-sign-out;
+                            font-size: Typography.size-sm;
+                            font-weight: Typography.weight-medium;
+                            color: Colors.text-primary;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    out-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.account-menu-open = false;
+                            root.request-sign-out(root.active-username);
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: Dimensions.control-height-md;
+                    background: ms-touch.has-hover ? Colors.bg-overlay : transparent;
+
+                    animate background {
+                        duration: Dimensions.duration-fast;
+                        easing: ease-out;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: Dimensions.spacing-md;
+                        padding-right: Dimensions.spacing-md;
+
+                        Text {
+                            text: Strings.accounts-add-account;
+                            font-size: Typography.size-sm;
+                            font-weight: Typography.weight-medium;
+                            color: Colors.text-primary;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    ms-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.account-menu-open = false;
+                            root.start-microsoft-login();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: Dimensions.control-height-md;
+                    background: off-touch.has-hover ? Colors.bg-overlay : transparent;
+
+                    animate background {
+                        duration: Dimensions.duration-fast;
+                        easing: ease-out;
+                    }
+
+                    HorizontalLayout {
+                        padding-left: Dimensions.spacing-md;
+                        padding-right: Dimensions.spacing-md;
+
+                        Text {
+                            text: Strings.accounts-add-username;
+                            font-size: Typography.size-sm;
+                            font-weight: Typography.weight-medium;
+                            color: Colors.text-primary;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    off-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.account-menu-open = false;
+                            root.open-offline-login();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

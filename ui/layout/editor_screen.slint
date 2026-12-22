@@ -1,0 +1,181 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+import { IconClose } from "../icons/close.slint";
+import { AppButton, ButtonVariant } from "../controls/button.slint";
+import { ScrollArea } from "../controls/scroll_area.slint";
+import { Separator } from "../controls/separator.slint";
+import { TabBar, TabItem } from "../controls/tab_bar.slint";
+
+export component EditorScreen inherits Rectangle {
+    in property <string> title;
+    in property <bool> overlay: true;
+    in property <bool> closable: true;
+    in property <bool> show-title: true;
+    in property <bool> has-open-popup: false;
+    in property <[TabItem]> tabs: [];
+    in-out property <string> active-tab;
+    in property <string> cancel-label;
+    in property <string> submit-label;
+    in property <bool> submit-enabled: true;
+
+    callback close();
+    callback dismiss-popups();
+    callback submit();
+    callback tab-changed(string);
+
+    private property <bool> has-footer: root.cancel-label != "" || root.submit-label != "";
+
+    background: Colors.bg-base;
+
+    editor-focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if root.has-open-popup {
+                    root.dismiss-popups();
+                    return accept;
+                }
+                if root.closable {
+                    root.close();
+                    return accept;
+                }
+            }
+            return reject;
+        }
+
+        TouchArea {
+            width: parent.width;
+            height: parent.height;
+            clicked => {
+                editor-focus.focus();
+            }
+        }
+
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+
+            if root.show-title: Rectangle {
+                height: Dimensions.header-height;
+                background: Colors.bg-surface;
+
+                Text {
+                    text: root.title;
+                    font-size: Typography.size-lg;
+                    font-weight: Typography.weight-semibold;
+                    color: Colors.text-primary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+
+                if root.closable: Rectangle {
+                    x: parent.width - self.width - Dimensions.spacing-lg;
+                    y: (parent.height - self.height) / 2;
+                    width: Dimensions.control-height-sm;
+                    height: Dimensions.control-height-sm;
+
+                    IconClose {
+                        size: Dimensions.icon-size-md;
+                        tint: close-touch.has-hover ? Colors.text-primary : Colors.text-secondary;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                    }
+
+                    close-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+            }
+
+            if root.tabs.length > 0: Rectangle {
+                height: Dimensions.control-height-lg;
+                background: root.overlay ? Colors.bg-surface : transparent;
+
+                TabBar {
+                    tabs: root.tabs;
+                    active <=> root.active-tab;
+                    changed(id) => {
+                        root.tab-changed(id);
+                    }
+                }
+            }
+
+            if !root.overlay && root.tabs.length > 0: HorizontalLayout {
+                padding-left: Dimensions.spacing-lg;
+                padding-right: Dimensions.spacing-lg;
+
+                Separator {}
+            }
+
+            body-scroll := ScrollArea {
+                vertical-stretch: 1;
+                content-height: body-container.preferred-height;
+                changed scroll-y => {
+                    if root.has-open-popup {
+                        root.dismiss-popups();
+                    }
+                }
+                clicked => {
+                    editor-focus.focus();
+                }
+
+                body-container := HorizontalLayout {
+                    width: body-scroll.width;
+                    padding-top: Dimensions.spacing-xl;
+                    padding-bottom: Dimensions.spacing-xl;
+                    padding-left: Dimensions.spacing-lg;
+                    padding-right: Dimensions.spacing-lg;
+                    alignment: center;
+
+                    VerticalLayout {
+                        width: Dimensions.content-width;
+                        spacing: Dimensions.spacing-lg;
+
+                        @children
+                    }
+                }
+            }
+
+            if !root.overlay && root.has-footer: HorizontalLayout {
+                padding-left: Dimensions.spacing-lg;
+                padding-right: Dimensions.spacing-lg;
+
+                Separator {}
+            }
+
+            if root.has-footer: Rectangle {
+                background: root.overlay ? Colors.bg-surface : transparent;
+                height: footer-row.preferred-height;
+
+                footer-row := HorizontalLayout {
+                    padding-top: Dimensions.spacing-md;
+                    padding-bottom: Dimensions.spacing-md;
+                    padding-left: Dimensions.spacing-lg;
+                    padding-right: Dimensions.spacing-lg;
+                    spacing: Dimensions.spacing-sm;
+                    alignment: end;
+
+                    if root.cancel-label != "": AppButton {
+                        text: root.cancel-label;
+                        variant: ButtonVariant.neutral;
+                        clicked => {
+                            root.close();
+                        }
+                    }
+
+                    if root.submit-label != "": AppButton {
+                        text: root.submit-label;
+                        variant: ButtonVariant.primary;
+                        enabled: root.submit-enabled;
+                        clicked => {
+                            root.submit();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,258 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Read version
+        id: meta
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build binary
+        run: cargo build --release
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          makensis "/DVERSION=${{ steps.meta.outputs.version }}" packaging/windows/installer.nsi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x86_64
+          path: dist/Noctium-${{ steps.meta.outputs.version }}-setup.exe
+
+  macos:
+    name: macos (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+            arch: arm64
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Read version
+        id: meta
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package app bundle, DMG, and updater archive
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          APP_DIR="dist/Noctium Client.app"
+          mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources" "dist/dmg"
+          cp "target/$TARGET/release/noctium" "$APP_DIR/Contents/MacOS/noctium"
+          chmod +x "$APP_DIR/Contents/MacOS/noctium"
+          cp "assets/icons/icon.icns" "$APP_DIR/Contents/Resources/icon.icns"
+          sed "s/__VERSION__/$VERSION/g" packaging/macos/Info.plist.template > "$APP_DIR/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP_DIR"
+          cp -R "$APP_DIR" "dist/dmg/"
+          ln -s /Applications "dist/dmg/Applications"
+          hdiutil create -volname "Noctium Client" -srcfolder "dist/dmg" -ov -format UDZO "dist/Noctium-$VERSION-$ARCH.dmg"
+          tar -czf "dist/Noctium-$VERSION-$ARCH.app.tar.gz" -C dist "Noctium Client.app"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ matrix.arch }}
+          path: |
+            dist/Noctium-${{ steps.meta.outputs.version }}-${{ matrix.arch }}.dmg
+            dist/Noctium-${{ steps.meta.outputs.version }}-${{ matrix.arch }}.app.tar.gz
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            appstream \
+            cmake \
+            file \
+            libegl1-mesa-dev \
+            libfontconfig1-dev \
+            libfreetype6-dev \
+            libgl1-mesa-dev \
+            libssl-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcb-render0-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            pkg-config \
+            wget
+
+      - name: Read version
+        id: meta
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build binary
+        run: cargo build --release
+
+      - name: Build AppImage
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          APPDIR="dist/Noctium.AppDir"
+          RELEASE_DATE=$(date -u +%Y-%m-%d)
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/metainfo"
+          cp target/release/noctium "$APPDIR/usr/bin/noctium"
+          chmod +x "$APPDIR/usr/bin/noctium"
+          cp packaging/linux/noctium.desktop "$APPDIR/com.kacpixcrf.noctium.desktop"
+          cp packaging/linux/noctium.desktop "$APPDIR/usr/share/applications/com.kacpixcrf.noctium.desktop"
+          sed -e "s/__VERSION__/$VERSION/g" -e "s/__DATE__/$RELEASE_DATE/g" packaging/linux/noctium.appdata.xml.template > "$APPDIR/usr/share/metainfo/com.kacpixcrf.noctium.appdata.xml"
+          cp assets/icons/icon.png "$APPDIR/noctium.png"
+          cp assets/icons/icon.png "$APPDIR/.DirIcon"
+          ln -s usr/bin/noctium "$APPDIR/AppRun"
+          wget -q -O appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$APPDIR" "dist/Noctium-$VERSION.AppImage"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-x86_64
+          path: dist/Noctium-${{ steps.meta.outputs.version }}.AppImage
+
+  release:
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Install minisign
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y minisign
+
+      - name: Sign artifacts and generate latest.json
+        id: manifest
+        env:
+          MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
+          MINISIGN_KEY_PASSWORD: ${{ secrets.MINISIGN_KEY_PASSWORD }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import base64, datetime, json, os, pathlib, re, subprocess
+
+          cargo_toml = pathlib.Path("Cargo.toml").read_text(encoding="utf-8")
+          version = re.search(r'(?m)^version\s*=\s*"([^"]+)"', cargo_toml).group(1)
+          tag = os.environ["GITHUB_REF_NAME"] if os.environ["GITHUB_REF_NAME"].startswith("v") else f"v{version}"
+          repo = os.environ["GITHUB_REPOSITORY"]
+          raw_key = os.environ["MINISIGN_PRIVATE_KEY"].strip()
+          if not raw_key.startswith("untrusted comment:"):
+              raw_key = base64.b64decode(raw_key).decode("utf-8")
+
+          key_path = pathlib.Path("minisign.key")
+          key_path.write_text(raw_key if raw_key.endswith("\n") else raw_key + "\n", encoding="utf-8")
+          os.chmod(key_path, 0o600)
+
+          password = os.environ.get("MINISIGN_KEY_PASSWORD", "")
+          artifacts_dir = pathlib.Path("artifacts")
+
+          targets = {
+              "windows-x86_64": f"Noctium-{version}-setup.exe",
+              "darwin-aarch64": f"Noctium-{version}-arm64.app.tar.gz",
+              "darwin-x86_64": f"Noctium-{version}-x64.app.tar.gz",
+              "linux-x86_64": f"Noctium-{version}.AppImage",
+          }
+
+          platforms = {}
+          for platform_key, filename in targets.items():
+              file_path = artifacts_dir / filename
+              sig_path = artifacts_dir / f"{filename}.minisig"
+              cmd = ["minisign", "-S", "-s", str(key_path), "-m", str(file_path), "-x", str(sig_path)]
+              if not password:
+                  subprocess.run(cmd, input="\n", text=True, check=True)
+              else:
+                  subprocess.run(cmd, input=f"{password}\n", text=True, check=True)
+              signature = sig_path.read_text(encoding="utf-8").strip()
+              sig_path.unlink()
+              platforms[platform_key] = {
+                  "url": f"https://github.com/{repo}/releases/download/{tag}/{filename}",
+                  "signature": signature,
+              }
+
+          key_path.unlink()
+
+          manifest = {
+              "version": version,
+              "notes": "",
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "platforms": platforms,
+          }
+          (artifacts_dir / "latest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"tag={tag}\n")
+          PY
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.manifest.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            artifacts/*

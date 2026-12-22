@@ -1,0 +1,67 @@
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component PopupBackdrop inherits Rectangle {
+    in property <bool> active: false;
+    in property <length> hole-x: Dimensions.length-none;
+    in property <length> hole-y: Dimensions.length-none;
+    in property <length> hole-width: Dimensions.length-none;
+    in property <length> hole-height: Dimensions.length-none;
+
+    callback clicked();
+
+    visible: root.active;
+    background: transparent;
+
+    if root.hole-width <= Dimensions.length-none || root.hole-height <= Dimensions.length-none: TouchArea {
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    if root.hole-width > Dimensions.length-none && root.hole-height > Dimensions.length-none: Rectangle {
+        width: parent.width;
+        height: parent.height;
+
+        TouchArea {
+            x: Dimensions.length-none;
+            y: Dimensions.length-none;
+            width: parent.width;
+            height: Math.max(root.hole-y, Dimensions.length-none);
+            clicked => {
+                root.clicked();
+            }
+        }
+
+        TouchArea {
+            x: Dimensions.length-none;
+            y: Math.max(root.hole-y + root.hole-height, Dimensions.length-none);
+            width: parent.width;
+            height: Math.max(parent.height - Math.max(root.hole-y + root.hole-height, Dimensions.length-none), Dimensions.length-none);
+            clicked => {
+                root.clicked();
+            }
+        }
+
+        TouchArea {
+            x: Dimensions.length-none;
+            y: Math.max(root.hole-y, Dimensions.length-none);
+            width: Math.max(root.hole-x, Dimensions.length-none);
+            height: Math.max(root.hole-height, Dimensions.length-none);
+            clicked => {
+                root.clicked();
+            }
+        }
+
+        TouchArea {
+            x: Math.max(root.hole-x + root.hole-width, Dimensions.length-none);
+            y: Math.max(root.hole-y, Dimensions.length-none);
+            width: Math.max(parent.width - Math.max(root.hole-x + root.hole-width, Dimensions.length-none), Dimensions.length-none);
+            height: Math.max(root.hole-height, Dimensions.length-none);
+            clicked => {
+                root.clicked();
+            }
+        }
+    }
+}

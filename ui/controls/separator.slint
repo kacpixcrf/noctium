@@ -1,0 +1,13 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component Separator inherits Rectangle {
+    height: Dimensions.spacing-3xs;
+    background: @linear-gradient(
+        Dimensions.gradient-angle-horizontal,
+        transparent 0%,
+        Colors.overlay-subtle 20%,
+        Colors.overlay-subtle 80%,
+        transparent 100%
+    );
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Noctium Client
+Exec=noctium
+Icon=noctium
+Categories=Game;
+Terminal=false
+StartupWMClass=noctium

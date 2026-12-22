@@ -1,0 +1,105 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+import { Typography } from "../theme/typography.slint";
+
+export enum ButtonVariant {
+    neutral,
+    light,
+    primary,
+    danger,
+}
+
+export enum ButtonSize {
+    sm,
+    md,
+    lg,
+}
+
+export component AppButton inherits Rectangle {
+    in property <string> text;
+    in property <ButtonVariant> variant: ButtonVariant.neutral;
+    in property <ButtonSize> size: ButtonSize.md;
+    in property <bool> square: false;
+    in property <bool> enabled: true;
+
+    callback clicked();
+
+    private property <color> base-fill:
+        root.variant == ButtonVariant.light ? Colors.gray :
+        root.variant == ButtonVariant.primary ? Colors.green :
+        root.variant == ButtonVariant.danger ? Colors.danger :
+        Colors.bg-elevated;
+
+    private property <color> base-border:
+        root.variant == ButtonVariant.light ? Colors.gray-light :
+        root.variant == ButtonVariant.primary ? Colors.green-light :
+        root.variant == ButtonVariant.danger ? Colors.danger-light :
+        Colors.bg-overlay;
+
+    private property <color> label-color:
+        root.variant == ButtonVariant.light ? Colors.text-on-color :
+        root.variant == ButtonVariant.primary ? Colors.text-on-color :
+        root.variant == ButtonVariant.danger ? Colors.white :
+        Colors.text-primary;
+
+    private property <length> control-height:
+        root.size == ButtonSize.sm ? Dimensions.control-height-sm :
+        root.size == ButtonSize.lg ? Dimensions.control-height-xl :
+        Dimensions.control-height-lg;
+
+    private property <length> horizontal-padding:
+        root.square ? Dimensions.length-none :
+        root.size == ButtonSize.sm ? Dimensions.spacing-sm :
+        root.size == ButtonSize.lg ? Dimensions.spacing-md :
+        Dimensions.spacing-lg;
+
+    private property <length> label-size:
+        root.size == ButtonSize.sm ? Typography.size-xs : Typography.size-sm;
+
+    private property <float> brightness-step: Colors.hover-brightness - 1.0;
+
+    height: root.control-height;
+    width: root.square ? root.control-height :
+        Math.max(
+            content.preferred-width,
+            root.size == ButtonSize.md ? Dimensions.button-min-width : Dimensions.length-none
+        );
+    border-radius: Dimensions.border-radius-none;
+    border-width: Dimensions.border-width-control;
+    background: touch.has-hover && root.enabled ? root.base-fill.brighter(root.brightness-step) : root.base-fill;
+    border-color: touch.pressed && root.enabled ? root.base-fill :
+        touch.has-hover && root.enabled ? root.base-border.brighter(root.brightness-step) :
+        root.base-border;
+    opacity: root.enabled ? 1.0 : Colors.disabled-opacity;
+
+    animate background, border-color {
+        duration: Dimensions.duration-fast;
+        easing: ease-out;
+    }
+
+    content := HorizontalLayout {
+        padding-left: root.horizontal-padding;
+        padding-right: root.horizontal-padding;
+        alignment: center;
+        spacing: Dimensions.spacing-xs;
+
+        if root.text != "": Text {
+            text: root.text;
+            color: root.label-color;
+            font-size: root.label-size;
+            font-weight: Typography.weight-semibold;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+
+        @children
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.default;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

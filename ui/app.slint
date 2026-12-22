@@ -1,0 +1,670 @@
+import "../assets/fonts/Outfit-Regular.ttf";
+import "../assets/fonts/Outfit-Medium.ttf";
+import "../assets/fonts/Outfit-SemiBold.ttf";
+
+import { Colors } from "theme/colors.slint";
+import { Dimensions } from "theme/dimensions.slint";
+import { Typography } from "theme/typography.slint";
+import { Strings } from "strings.slint";
+import { FloatingMenu, MenuOption } from "controls/floating_menu.slint";
+import { SelectOption, SelectStatus } from "controls/search_select.slint";
+import { Toast, ToastIcon } from "controls/toast.slint";
+import { ConfirmDialog } from "controls/confirm_dialog.slint";
+import { LaunchItem } from "controls/launch_footer.slint";
+import { Sidebar } from "layout/sidebar.slint";
+import { SplashScreen } from "screens/splash.slint";
+import { HomeAccountView, HomeProfileView, HomeScreen } from "screens/home.slint";
+import { LibraryProfileView, LibraryScreen } from "screens/library.slint";
+import { LogLineView, LogRunView, LogsScreen } from "screens/logs.slint";
+import { SettingsScreen } from "screens/settings.slint";
+import { CreateProfileScreen, LoaderOption } from "screens/create_profile.slint";
+import { ProfileEditor } from "screens/profile_editor.slint";
+import { OfflineLoginScreen } from "screens/offline_login.slint";
+
+export { Strings, HomeAccountView, HomeProfileView, LibraryProfileView, LogLineView, LogRunView, LaunchItem, LoaderOption, MenuOption }
+
+export struct ToastItem {
+    id: int,
+    title: string,
+    subtitle: string,
+    icon: ToastIcon,
+    avatar: image,
+    progress: float,
+    closing: bool,
+}
+
+export struct AboutModel {
+    system-version: string,
+    app-version: string,
+    version-date: string,
+    slint-version: string,
+    onyxium-version: string,
+    source-url: string,
+    onyxium-source-url: string,
+    load-failed: bool,
+}
+
+export struct UpdateModel {
+    active: bool,
+    text: string,
+    progress: float,
+    indeterminate: bool,
+}
+
+export struct MemoryModel {
+    minimum: int,
+    maximum: int,
+    recommended: int,
+    step: int,
+    min-label: string,
+    recommended-label: string,
+    max-label: string,
+}
+
+export struct CreateProfileModel {
+    open: bool,
+    name: string,
+    loader: string,
+    loader-options: [LoaderOption],
+    include-snapshots: bool,
+    supports-loader-version: bool,
+    version-status: SelectStatus,
+    version-options: [SelectOption],
+    selected-version: string,
+    selected-version-label: string,
+    loader-version-status: SelectStatus,
+    loader-version-options: [SelectOption],
+    selected-loader-version: string,
+    selected-loader-version-label: string,
+    header-icon: image,
+    name-error: string,
+    version-error: string,
+    submitting: bool,
+}
+
+export struct EditProfileModel {
+    open: bool,
+    profile-id: string,
+    header-icon: image,
+    name: string,
+    name-locked: bool,
+    supports-loader-version: bool,
+    loader-version: string,
+    loader-version-status: SelectStatus,
+    loader-version-options: [SelectOption],
+    loader-version-label: string,
+    width: string,
+    height: string,
+    preset-options: [MenuOption],
+    memory-mb: int,
+    memory-auto: bool,
+    memory-readout: string,
+    jvm-arguments: string,
+    more-options-open: bool,
+    name-error: string,
+    resolution-error: string,
+    saving: bool,
+}
+
+export struct OfflineLoginModel {
+    open: bool,
+    username: string,
+    error: string,
+    submitting: bool,
+}
+
+export struct ConfirmDialogModel {
+    open: bool,
+    message: string,
+    detail: string,
+    confirm-label: string,
+    busy: bool,
+}
+
+export component AppWindow inherits Window {
+    title: Strings.app-name;
+    icon: @image-url("../assets/icons/icon.png");
+    background: Colors.bg-base;
+    default-font-family: Typography.font-family;
+    preferred-width: Dimensions.window-width;
+    preferred-height: Dimensions.window-height;
+    min-width: Dimensions.window-min-width;
+    min-height: Dimensions.window-min-height;
+
+    in property <bool> is-ready: false;
+    in property <float> startup-progress: 0.0;
+    in-out property <string> active-category: "home";
+    in-out property <string> settings-tab: "general";
+    in property <bool> settings-load-failed: false;
+    in property <bool> profiles-load-failed: false;
+    in property <string> language: "en-US";
+    in property <string> language-label: "";
+    in property <[SelectOption]> language-options: [];
+    in property <[HomeAccountView]> accounts: [];
+    in property <bool> has-active-account: false;
+    in property <string> active-username: "";
+    in property <image> active-avatar;
+    in property <image> default-head;
+    in property <[LibraryProfileView]> profiles: [];
+    in property <[MenuOption]> picker-profiles: [];
+    in property <HomeProfileView> selected-profile;
+    in property <bool> has-selected-profile: false;
+    in property <string> selected-profile-last-played: "";
+    in-out property <string> library-search: "";
+    in property <[LaunchItem]> active-launches: [];
+    in property <[LogRunView]> log-runs: [];
+    in property <string> selected-log-run-id: "";
+    in property <[LogLineView]> log-lines: [];
+    in property <[ToastItem]> toasts: [];
+    in property <AboutModel> about;
+    in property <UpdateModel> update;
+    in property <MemoryModel> memory;
+    in property <CreateProfileModel> create-profile;
+    in property <EditProfileModel> edit-profile;
+    in property <OfflineLoginModel> offline-login;
+    in property <ConfirmDialogModel> confirm-dialog;
+
+    callback change-category(string);
+    callback change-settings-tab(string);
+    callback retry-settings();
+    callback select-language(string);
+    callback filter-languages(string);
+    callback retry-about();
+    callback open-source-code(string);
+
+    callback start-microsoft-login();
+    callback open-offline-login();
+    callback close-offline-login();
+    callback offline-username-changed(string);
+    callback submit-offline-login(string);
+    callback select-account(string);
+    callback request-sign-out(string);
+
+    callback retry-profiles();
+    callback library-search-changed(string);
+    callback select-profile(string);
+    callback launch-profile(string);
+    callback repair-profile(string);
+    callback cancel-launch(string);
+    callback duplicate-profile(string);
+    callback open-profile-folder(string);
+    callback request-delete-profile(string);
+    callback cancel-confirm-dialog();
+    callback confirm-dialog-action();
+
+    callback open-create-profile();
+    callback close-create-profile();
+    callback create-profile-name-changed(string);
+    callback create-profile-loader-changed(string);
+    callback create-profile-toggle-snapshots();
+    callback create-profile-version-changed(string);
+    callback create-profile-filter-versions(string);
+    callback create-profile-loader-version-changed(string);
+    callback create-profile-filter-loader-versions(string);
+    callback create-profile-retry-versions();
+    callback create-profile-retry-loader-versions();
+    callback submit-create-profile();
+
+    callback open-edit-profile(string);
+    callback close-edit-profile();
+    callback edit-profile-name-changed(string);
+    callback edit-profile-loader-version-changed(string);
+    callback edit-profile-filter-loader-versions(string);
+    callback edit-profile-retry-loader-versions();
+    callback edit-profile-width-changed(string);
+    callback edit-profile-height-changed(string);
+    callback edit-profile-preset-selected(string);
+    callback edit-profile-memory-changed(int);
+    callback edit-profile-memory-reset-auto();
+    callback edit-profile-jvm-changed(string);
+    callback edit-profile-toggle-more-options();
+    callback submit-edit-profile();
+
+    callback select-log-run(string);
+
+    callback dismiss-toast(int);
+    callback toast-hover-changed(int, bool);
+
+    Rectangle {
+        x: Dimensions.sidebar-width;
+        y: Dimensions.length-none;
+        width: parent.width - Dimensions.sidebar-width;
+        height: parent.height;
+        background: Colors.bg-base;
+        clip: true;
+
+        HomeScreen {
+            width: parent.width;
+            height: parent.height;
+            visible: root.active-category == "home";
+            has-selected-profile: root.has-selected-profile;
+            selected-profile: root.selected-profile;
+            selected-profile-last-played: root.selected-profile-last-played;
+            profiles-load-failed: root.profiles-load-failed;
+            picker-profiles: root.picker-profiles;
+            accounts: root.accounts;
+            has-active-account: root.has-active-account;
+            active-username: root.active-username;
+            active-avatar: root.active-avatar;
+            default-head: root.default-head;
+            active-launches: root.active-launches;
+            retry-profiles => {
+                root.retry-profiles();
+            }
+            select-profile(id) => {
+                root.select-profile(id);
+            }
+            launch-profile(id) => {
+                root.launch-profile(id);
+            }
+            cancel-launch(id) => {
+                root.cancel-launch(id);
+            }
+            select-account(username) => {
+                root.select-account(username);
+            }
+            request-sign-out(username) => {
+                root.request-sign-out(username);
+            }
+            start-microsoft-login => {
+                root.start-microsoft-login();
+            }
+            open-offline-login => {
+                root.open-offline-login();
+            }
+
+            states [
+                active when root.active-category == "home": {
+                    opacity: 1.0;
+                    in {
+                        animate opacity {
+                            duration: Dimensions.duration-fast;
+                            easing: ease-out;
+                        }
+                    }
+                }
+                inactive when root.active-category != "home": {
+                    opacity: 0.0;
+                }
+            ]
+        }
+
+        LibraryScreen {
+            width: parent.width;
+            height: parent.height;
+            visible: root.active-category == "library";
+            profiles: root.profiles;
+            search-query <=> root.library-search;
+            profiles-load-failed: root.profiles-load-failed;
+            active-launches: root.active-launches;
+            search-changed(query) => {
+                root.library-search-changed(query);
+            }
+            retry-profiles => {
+                root.retry-profiles();
+            }
+            open-create-profile => {
+                root.open-create-profile();
+            }
+            launch-profile(id) => {
+                root.launch-profile(id);
+            }
+            cancel-launch(id) => {
+                root.cancel-launch(id);
+            }
+            edit-profile(id) => {
+                root.open-edit-profile(id);
+            }
+            repair-profile(id) => {
+                root.repair-profile(id);
+            }
+            duplicate-profile(id) => {
+                root.duplicate-profile(id);
+            }
+            open-profile-folder(id) => {
+                root.open-profile-folder(id);
+            }
+            request-delete-profile(id) => {
+                root.request-delete-profile(id);
+            }
+
+            states [
+                active when root.active-category == "library": {
+                    opacity: 1.0;
+                    in {
+                        animate opacity {
+                            duration: Dimensions.duration-fast;
+                            easing: ease-out;
+                        }
+                    }
+                }
+                inactive when root.active-category != "library": {
+                    opacity: 0.0;
+                }
+            ]
+        }
+
+        LogsScreen {
+            width: parent.width;
+            height: parent.height;
+            visible: root.active-category == "logs";
+            runs: root.log-runs;
+            selected-run-id: root.selected-log-run-id;
+            lines: root.log-lines;
+            select-run(run-id) => {
+                root.select-log-run(run-id);
+            }
+
+            states [
+                active when root.active-category == "logs": {
+                    opacity: 1.0;
+                    in {
+                        animate opacity {
+                            duration: Dimensions.duration-fast;
+                            easing: ease-out;
+                        }
+                    }
+                }
+                inactive when root.active-category != "logs": {
+                    opacity: 0.0;
+                }
+            ]
+        }
+
+        SettingsScreen {
+            width: parent.width;
+            height: parent.height;
+            visible: root.active-category == "settings";
+            active-tab <=> root.settings-tab;
+            settings-load-failed: root.settings-load-failed;
+            language: root.language;
+            language-label: root.language-label;
+            language-options: root.language-options;
+            system-version: root.about.system-version;
+            app-version: root.about.app-version;
+            version-date: root.about.version-date;
+            slint-version: root.about.slint-version;
+            onyxium-version: root.about.onyxium-version;
+            source-url: root.about.source-url;
+            onyxium-source-url: root.about.onyxium-source-url;
+            about-load-failed: root.about.load-failed;
+            tab-changed(tab) => {
+                root.change-settings-tab(tab);
+            }
+            retry-settings => {
+                root.retry-settings();
+            }
+            select-language(language) => {
+                root.select-language(language);
+            }
+            filter-languages(query) => {
+                root.filter-languages(query);
+            }
+            retry-about => {
+                root.retry-about();
+            }
+            open-source-code(id) => {
+                root.open-source-code(id);
+            }
+
+            states [
+                active when root.active-category == "settings": {
+                    opacity: 1.0;
+                    in {
+                        animate opacity {
+                            duration: Dimensions.duration-fast;
+                            easing: ease-out;
+                        }
+                    }
+                }
+                inactive when root.active-category != "settings": {
+                    opacity: 0.0;
+                }
+            ]
+        }
+    }
+
+    Sidebar {
+        x: Dimensions.length-none;
+        y: Dimensions.length-none;
+        height: parent.height;
+        active-category: root.active-category;
+        home-label: Strings.sidebar-home;
+        library-label: Strings.sidebar-library;
+        logs-label: Strings.sidebar-logs;
+        settings-label: Strings.sidebar-settings;
+        change-category(category) => {
+            root.active-category = category;
+            root.change-category(category);
+        }
+    }
+
+    CreateProfileScreen {
+        width: parent.width;
+        height: parent.height;
+        open: root.create-profile.open;
+        opacity: root.create-profile.open ? 1.0 : 0.0;
+        visible: self.opacity > 0.0;
+        name: root.create-profile.name;
+        loader: root.create-profile.loader;
+        loader-options: root.create-profile.loader-options;
+        include-snapshots: root.create-profile.include-snapshots;
+        supports-loader-version: root.create-profile.supports-loader-version;
+        version-status: root.create-profile.version-status;
+        version-options: root.create-profile.version-options;
+        selected-version: root.create-profile.selected-version;
+        selected-version-label: root.create-profile.selected-version-label;
+        loader-version-status: root.create-profile.loader-version-status;
+        loader-version-options: root.create-profile.loader-version-options;
+        selected-loader-version: root.create-profile.selected-loader-version;
+        selected-loader-version-label: root.create-profile.selected-loader-version-label;
+        header-icon: root.create-profile.header-icon;
+        name-error: root.create-profile.name-error;
+        version-error: root.create-profile.version-error;
+        submitting: root.create-profile.submitting;
+        close => {
+            root.close-create-profile();
+        }
+        name-changed(value) => {
+            root.create-profile-name-changed(value);
+        }
+        loader-changed(value) => {
+            root.create-profile-loader-changed(value);
+        }
+        toggle-snapshots => {
+            root.create-profile-toggle-snapshots();
+        }
+        version-changed(value) => {
+            root.create-profile-version-changed(value);
+        }
+        filter-versions(query) => {
+            root.create-profile-filter-versions(query);
+        }
+        loader-version-changed(value) => {
+            root.create-profile-loader-version-changed(value);
+        }
+        filter-loader-versions(query) => {
+            root.create-profile-filter-loader-versions(query);
+        }
+        retry-versions => {
+            root.create-profile-retry-versions();
+        }
+        retry-loader-versions => {
+            root.create-profile-retry-loader-versions();
+        }
+        submit => {
+            root.submit-create-profile();
+        }
+
+        animate opacity {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+    }
+
+    ProfileEditor {
+        width: parent.width;
+        height: parent.height;
+        open: root.edit-profile.open;
+        opacity: root.edit-profile.open ? 1.0 : 0.0;
+        visible: self.opacity > 0.0;
+        header-icon: root.edit-profile.header-icon;
+        name: root.edit-profile.name;
+        name-locked: root.edit-profile.name-locked;
+        supports-loader-version: root.edit-profile.supports-loader-version;
+        loader-version: root.edit-profile.loader-version;
+        loader-version-status: root.edit-profile.loader-version-status;
+        loader-version-options: root.edit-profile.loader-version-options;
+        loader-version-label: root.edit-profile.loader-version-label;
+        width-text: root.edit-profile.width;
+        height-text: root.edit-profile.height;
+        preset-options: root.edit-profile.preset-options;
+        memory-min: root.memory.minimum;
+        memory-max: root.memory.maximum;
+        memory-recommended: root.memory.recommended;
+        memory-step: root.memory.step;
+        memory-mb: root.edit-profile.memory-mb;
+        memory-auto: root.edit-profile.memory-auto;
+        memory-readout: root.edit-profile.memory-readout;
+        memory-min-label: root.memory.min-label;
+        memory-recommended-label: root.memory.recommended-label;
+        memory-max-label: root.memory.max-label;
+        jvm-arguments: root.edit-profile.jvm-arguments;
+        more-options-open: root.edit-profile.more-options-open;
+        name-error: root.edit-profile.name-error;
+        resolution-error: root.edit-profile.resolution-error;
+        saving: root.edit-profile.saving;
+        close => {
+            root.close-edit-profile();
+        }
+        name-changed(value) => {
+            root.edit-profile-name-changed(value);
+        }
+        loader-version-changed(value) => {
+            root.edit-profile-loader-version-changed(value);
+        }
+        filter-loader-versions(query) => {
+            root.edit-profile-filter-loader-versions(query);
+        }
+        retry-loader-versions => {
+            root.edit-profile-retry-loader-versions();
+        }
+        width-changed(value) => {
+            root.edit-profile-width-changed(value);
+        }
+        height-changed(value) => {
+            root.edit-profile-height-changed(value);
+        }
+        preset-selected(id) => {
+            root.edit-profile-preset-selected(id);
+        }
+        memory-changed(value) => {
+            root.edit-profile-memory-changed(value);
+        }
+        memory-reset-auto => {
+            root.edit-profile-memory-reset-auto();
+        }
+        jvm-changed(value) => {
+            root.edit-profile-jvm-changed(value);
+        }
+        toggle-more-options => {
+            root.edit-profile-toggle-more-options();
+        }
+        submit => {
+            root.submit-edit-profile();
+        }
+
+        animate opacity {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+    }
+
+    OfflineLoginScreen {
+        width: parent.width;
+        height: parent.height;
+        open: root.offline-login.open;
+        opacity: root.offline-login.open ? 1.0 : 0.0;
+        visible: self.opacity > 0.0;
+        username: root.offline-login.username;
+        error: root.offline-login.error;
+        submitting: root.offline-login.submitting;
+        close => {
+            root.close-offline-login();
+        }
+        username-changed(value) => {
+            root.offline-username-changed(value);
+        }
+        submit(value) => {
+            root.submit-offline-login(value);
+        }
+
+        animate opacity {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+    }
+
+    ConfirmDialog {
+        width: parent.width;
+        height: parent.height;
+        open: root.confirm-dialog.open;
+        opacity: root.confirm-dialog.open ? 1.0 : 0.0;
+        visible: self.opacity > 0.0;
+        message: root.confirm-dialog.message;
+        detail: root.confirm-dialog.detail;
+        cancel-label: Strings.common-cancel;
+        confirm-label: root.confirm-dialog.confirm-label;
+        busy: root.confirm-dialog.busy;
+        close => {
+            root.cancel-confirm-dialog();
+        }
+        confirm => {
+            root.confirm-dialog-action();
+        }
+
+        animate opacity {
+            duration: Dimensions.duration-fast;
+            easing: ease-out;
+        }
+    }
+
+    VerticalLayout {
+        x: parent.width - self.width - Dimensions.spacing-md;
+        y: Dimensions.length-none;
+        width: Dimensions.toast-width;
+        height: parent.height;
+        padding-bottom: Dimensions.spacing-md;
+        alignment: end;
+        spacing: Dimensions.spacing-xs;
+
+        for toast in root.toasts: Toast {
+            title: toast.title;
+            subtitle: toast.subtitle;
+            icon: toast.icon;
+            avatar: toast.avatar;
+            progress: toast.progress;
+            closing: toast.closing;
+            dismiss => {
+                root.dismiss-toast(toast.id);
+            }
+            hover-changed(hovered) => {
+                root.toast-hover-changed(toast.id, hovered);
+            }
+        }
+    }
+
+    splash := SplashScreen {
+        width: parent.width;
+        height: parent.height;
+        progress: root.update.active ? root.update.progress : root.startup-progress;
+        status-text: root.update.active ? root.update.text : "";
+        opacity: !root.is-ready || root.update.active ? 1.0 : 0.0;
+        visible: self.opacity > 0.0;
+
+        animate opacity {
+            duration: Dimensions.duration-base;
+            easing: ease-out;
+        }
+    }
+}

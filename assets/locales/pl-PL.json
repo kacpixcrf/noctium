@@ -1,0 +1,209 @@
+{
+  "sidebar": {
+    "home": "Start",
+    "library": "Biblioteka",
+    "logs": "Logi",
+    "settings": "Ustawienia"
+  },
+  "home": {
+    "welcome": "Witaj w {appName}!",
+    "last_played": "Ostatnio grane {time}",
+    "played_just_now": "Grane przed chwilą",
+    "never_played": "Jeszcze nie grane",
+    "loading_profiles": "Wczytywanie profili...",
+    "select_error": "Nie udało się wybrać profilu"
+  },
+  "library": {
+    "new_profile": "Nowy profil",
+    "version_search": "Szukaj profili",
+    "launch_error": "Nie udało się uruchomić gry",
+    "no_account": "Dodaj konto, zanim uruchomisz grę",
+    "minecraft": "Minecraft",
+    "latest_release": "Najnowsze wydanie",
+    "latest_snapshot": "Najnowszy snapshot",
+    "launch": "Graj",
+    "edit": "Edytuj",
+    "duplicate": "Duplikuj",
+    "repair": "Napraw",
+    "repair_done": "Naprawiono profil",
+    "repair_done_subtitle": "Pliki gry zostały zweryfikowane",
+    "repair_error": "Nie udało się naprawić profilu",
+    "open_folder": "Otwórz folder",
+    "delete": "Usuń",
+    "no_results_title": "Brak profili pasujących do „{query}”",
+    "no_results_hint": "Spróbuj wpisać inną nazwę lub numer wersji",
+    "clear_search": "Wyczyść wyszukiwanie",
+    "profiles_load_error": "Nie udało się wczytać profili",
+    "open_folder_error": "Nie udało się otworzyć folderu profilu"
+  },
+  "common": {
+    "cancel": "Anuluj",
+    "save": "Zapisz",
+    "retry": "Spróbuj ponownie"
+  },
+  "settings": {
+    "tab_general": "Ogólne",
+    "tab_about": "O aplikacji",
+    "language_label": "Język",
+    "language_search": "Szukaj języka",
+    "languages_empty": "Nie znaleziono języka",
+    "loading": "Wczytywanie ustawień...",
+    "language_name": "Polski (Polska)",
+    "save_error": "Nie udało się zapisać ustawień",
+    "load_error": "Nie udało się wczytać ustawień"
+  },
+  "about": {
+    "system": "System",
+    "version": "Wersja",
+    "released": "Wydano {date}",
+    "built": "Zbudowano {date}",
+    "components": "Komponenty",
+    "slint": "Slint",
+    "onyxium": "Onyxium",
+    "source_code": "Kod źródłowy",
+    "open_source_error": "Nie udało się otworzyć przeglądarki",
+    "unknown": "Nieznany",
+    "legal": "Informacje prawne",
+    "copyright": "© {year} {author}",
+    "license": "Licencja: {license}",
+    "disclaimer": "To nie jest oficjalny produkt Minecraft. Nie jest zatwierdzony przez Mojang ani Microsoft ani z nimi powiązany.",
+    "load_error": "Nie udało się wczytać informacji o aplikacji"
+  },
+  "validation": {
+    "name_required": "Nazwa profilu nie może być pusta",
+    "version_required": "Wybierz wersję Minecrafta",
+    "resolution_incomplete": "Podaj szerokość i wysokość albo zostaw oba pola puste (Auto)",
+    "resolution_min": "Minimalna rozdzielczość to {width} × {height}",
+    "resolution_max": "Maksymalna rozdzielczość to {width} × {height}"
+  },
+  "edit_profile": {
+    "title": "Edytuj profil",
+    "name_label": "Nazwa",
+    "resolution_label": "Rozdzielczość",
+    "resolution_auto": "Auto",
+    "resolution_preset": "{width} × {height}",
+    "resolution_separator": "×",
+    "more_options": "Więcej opcji",
+    "less_options": "Mniej opcji",
+    "jvm_arguments_label": "Argumenty JVM",
+    "jvm_arguments_placeholder": "Domyślne argumenty dla tej wersji",
+    "memory_label": "Pamięć",
+    "memory_auto": "Auto",
+    "memory_value": "{value} MB",
+    "memory_recommended": "Zalecane: {value} MB",
+    "saved": "Zapisano profil",
+    "saved_subtitle": "Profil {name} został zaktualizowany",
+    "error": "Nie udało się zapisać profilu"
+  },
+  "duplicate_profile": {
+    "done": "Zduplikowano profil",
+    "done_subtitle": "Utworzono profil {name}",
+    "error": "Nie udało się zduplikować profilu"
+  },
+  "delete_profile": {
+    "message": "Usunąć ten profil? Jego światy, mody i ustawienia też zostaną usunięte.",
+    "confirm": "Usuń",
+    "deleted": "Usunięto profil",
+    "deleted_subtitle": "Profil {name} został usunięty",
+    "error": "Nie udało się usunąć profilu"
+  },
+  "create_profile": {
+    "name_label": "Nazwa profilu",
+    "name_placeholder": "Mój profil",
+    "loader_label": "Loader",
+    "version_label": "Wersja Minecrafta",
+    "version_search": "Szukaj wersji",
+    "include_snapshots": "Pokaż snapshoty",
+    "versions_loading": "Wczytywanie wersji...",
+    "versions_empty": "Nie znaleziono wersji",
+    "versions_error": "Nie udało się wczytać wersji",
+    "create": "Utwórz",
+    "created": "Utworzono profil",
+    "created_subtitle": "Profil {name} jest gotowy do uruchomienia",
+    "error": "Nie udało się utworzyć profilu"
+  },
+  "profile_form": {
+    "loader_version_label": "Wersja loadera",
+    "loader_version_latest": "Najnowsza",
+    "loader_version_search": "Szukaj wersji loadera",
+    "loader_versions_loading": "Wczytywanie wersji loadera...",
+    "loader_versions_empty": "Nie znaleziono wersji loadera",
+    "loader_versions_error": "Nie udało się wczytać wersji loadera"
+  },
+  "logs": {
+    "title": "Logi",
+    "empty_title": "Brak logów",
+    "empty_hint": "Uruchom profil, aby zobaczyć tutaj jego wyjście"
+  },
+  "accounts": {
+    "add_account": "Dodaj konto",
+    "add_username": "Dodaj nazwę gracza",
+    "added": "Zalogowano pomyślnie",
+    "added_subtitle": "Jesteś teraz zalogowany jako {name}",
+    "already_exists": "To konto już istnieje",
+    "already_exists_subtitle": "Konto o tej nazwie jest już na liście",
+    "login_error_title": "Błąd logowania",
+    "signed_out": "Wylogowano",
+    "signed_out_subtitle": "Wylogowano z konta {name}",
+    "switched": "Zmieniono konto",
+    "switched_subtitle": "Jesteś teraz zalogowany jako {name}",
+    "offline_login": "Zaloguj się",
+    "offline_nickname": "Nazwa gracza",
+    "offline_login_title": "Logowanie",
+    "offline_sign_in": "Zaloguj się",
+    "offline_sign_in_subtitle": "aby przejść do Minecrafta.",
+    "offline_invalid_username": "Wpisz poprawną nazwę gracza",
+    "load_error": "Nie udało się wczytać kont",
+    "click_to_login": "Kliknij, aby się zalogować",
+    "sign_out": "Wyloguj się",
+    "sign_out_confirm_message": "Wylogować się z tego konta?",
+    "account_ready": "Gotowy do gry",
+    "account_sign_in_subtitle": "Zaloguj się, aby grać w Minecrafta",
+    "logged_in_as": "Zalogowano jako",
+    "sign_in": "Zaloguj się",
+    "callback_success_title": "Zalogowano",
+    "callback_success_subtitle": "Możesz zamknąć tę kartę i wrócić do {appName}.",
+    "callback_error_title": "Logowanie nie powiodło się",
+    "callback_error_subtitle": "Możesz zamknąć tę kartę i spróbować ponownie w {appName}.",
+    "callback_download": "Pobierz"
+  },
+  "downloads": {
+    "done": "Gotowe",
+    "done_subtitle": "Gra została uruchomiona"
+  },
+  "updater": {
+    "downloading": "Pobieranie aktualizacji...",
+    "downloading_size": "Pobieranie aktualizacji {current} / {total} {unit}",
+    "installing": "Instalowanie..."
+  },
+  "launch": {
+    "stage": {
+      "preparing": "Przygotowywanie...",
+      "repairing": "Naprawianie...",
+      "authenticating": "Uwierzytelnianie...",
+      "java_extract": "Rozpakowywanie...",
+      "loader_install": "Instalowanie loadera...",
+      "starting": "Finalizowanie..."
+    },
+    "downloading": "Pobieranie...",
+    "downloading_percent": "Pobieranie {value}%",
+    "downloading_size": "Pobieranie {current} / {total} {unit}"
+  },
+  "errors": {
+    "network": "Brak połączenia z internetem, sprawdź sieć i spróbuj ponownie",
+    "not_found": "Nie znaleziono wybranego elementu",
+    "invalid_input": "Część wprowadzonych danych jest nieprawidłowa",
+    "auth_failed": "Nie udało się zalogować do konta Microsoft, zaloguj się ponownie",
+    "game_not_owned": "To konto Microsoft nie ma kupionego Minecrafta",
+    "profile_required": "To konto ma Minecrafta, ale nie ma jeszcze profilu, najpierw wybierz nazwę gracza na minecraft.net",
+    "xbox_account_required": "To konto Microsoft nie ma jeszcze profilu Xbox, zaloguj się raz na xbox.com, aby go utworzyć",
+    "account_restricted": "Xbox Live blokuje logowanie na tym koncie, sprawdź jego ustawienia wieku lub rodziny",
+    "login_cancelled": "Logowanie zostało anulowane",
+    "cancelled": "Operacja została anulowana",
+    "storage": "Nie udało się odczytać lub zapisać plików launchera",
+    "install_failed": "Nie udało się zainstalować plików gry, spróbuj ponownie",
+    "launch_failed": "Nie udało się uruchomić gry",
+    "unsupported": "Ta opcja nie jest obsługiwana",
+    "unknown": "Coś poszło nie tak, spróbuj ponownie"
+  }
+}

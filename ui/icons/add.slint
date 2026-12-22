@@ -1,0 +1,22 @@
+import { Colors } from "../theme/colors.slint";
+import { Dimensions } from "../theme/dimensions.slint";
+
+export component IconAdd inherits Rectangle {
+    in property <length> size: Dimensions.icon-size-md;
+    in property <color> tint: Colors.text-primary;
+
+    width: root.size;
+    height: root.size;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: Dimensions.icon-viewbox;
+        viewbox-height: Dimensions.icon-viewbox;
+        fill: root.tint;
+        fill-rule: evenodd;
+        commands: "M32 32 H224 V224 H32 Z M116 72 V116 H72 V140 H116 V184 H140 V140 H184 V116 H140 V72 Z";
+    }
+}
